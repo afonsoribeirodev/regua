@@ -24,6 +24,9 @@ public sealed class LineSlider : Slide
     public bool Accent { get => (bool)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
     public bool Centered { get => (bool)GetValue(CenteredProperty); set => SetValue(CenteredProperty, value); }
 
+    // Nas Definições a roda serve para descer a página.
+    protected override bool WheelNeedsClick => true;
+
     double Radius => Large ? 10 : 7;
 
     public LineSlider() => Cursor = Cursors.Hand;

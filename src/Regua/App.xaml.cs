@@ -42,7 +42,10 @@ public partial class App : Application
         SessionEnding += (_, _) => _hub?.Dispose();
 
         Theme.Start();
-        _hub = new Hub(Settings.Load());
+        var settings = Settings.Load();
+        // Antes de pegar no som, para a troca de versão não se ouvir.
+        if (settings.AutoUpdate && Updater.Install(e.Args.Contains("--bandeja"))) { Shutdown(); return; }
+        _hub = new Hub(settings);
         _shell = new Shell(_hub);
         if (!e.Args.Contains("--bandeja")) _shell.Open();
         ThreadPool.RegisterWaitForSingleObject(_wake, (_, _) => Dispatcher.BeginInvoke(() => _shell.Open()), null, -1, false);

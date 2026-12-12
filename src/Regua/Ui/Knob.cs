@@ -24,8 +24,8 @@ public sealed class Knob : Slide
         ToolTip = "Arrasta para cima ou para baixo. Duplo clique volta ao normal.";
     }
 
-    double TextSize => Diameter > 50 ? 13.5 : 11.5;
-    protected override Size MeasureOverride(Size s) => new(Diameter, Diameter + TextSize + 9);
+    double TextSize => Diameter > 50 ? 13.5 : 11;
+    protected override Size MeasureOverride(Size s) => new(Math.Min(Diameter, s.Width), Diameter + TextSize + 9);
     protected override double Snap(double v) => Math.Round(v * 2) / 2;
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -68,7 +68,7 @@ public sealed class Knob : Slide
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
-        double d = Diameter, w = d > 50 ? 4 : 3, r = d / 2 - w / 2, angle = -135 + Part * 270;
+        double d = Math.Min(Diameter, ActualWidth - 2), w = d > 50 ? 4 : 3, r = d / 2 - w / 2, angle = -135 + Part * 270;
         var c = new Point(ActualWidth / 2, d / 2);
         bool over = IsMouseOver || IsMouseCaptured;
 
@@ -79,9 +79,12 @@ public sealed class Knob : Slide
         dc.DrawEllipse(Theme.Brush(over ? "Faint" : "Knob"), null, c, r - w - 1, r - w - 1);
         dc.DrawLine(P("Ink"), At(c, (r - w) * 0.45, angle), At(c, r - w - 4, angle));
 
-        string text = over || ShowFocus ? Text(Value) : Label;
-        var t = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), TextSize,
-            Theme.Brush(Value == 0 ? "Soft" : "Ink"), null, TextFormattingMode.Display, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        FormattedText Write(string s) => new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), TextSize,
+            Theme.Brush(Value == 0 ? "Soft" : "Ink"), null, TextFormattingMode.Display, dpi);
+        var t = Write(over || ShowFocus ? Text(Value) : Label);
+        // O mesmo corte para os três, para não ficar um por extenso e outro abreviado.
+        if (ActualWidth < 41 && !over && !ShowFocus && Label.Length > 3) t = Write(Label[..3]);
         dc.DrawText(t, new Point(Math.Round(c.X - t.Width / 2), d + 2));
     }
 

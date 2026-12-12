@@ -25,14 +25,19 @@ public abstract class Slide : RangeBase
     protected static DependencyProperty Reg<TOwner, T>(string name, T def) => DependencyProperty.Register(name, typeof(T), typeof(TOwner),
         new FrameworkPropertyMetadata(def, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    protected bool ShowFocus => IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+    bool _byKeyboard;
+    int _wheel;
+    /// <summary>O contorno só serve a quem anda com o teclado; com o rato fica escondido.</summary>
+    protected bool ShowFocus => IsKeyboardFocused && _byKeyboard;
+    /// <summary>A roda mexe no controlo que está debaixo do rato, sem ser preciso clicar antes.</summary>
+    protected virtual bool WheelNeedsClick => false;
     protected double Part => (Value - Minimum) / (Maximum - Minimum);
 
     /// <summary>De um pico em amplitude para a parte do medidor a acender, numa escala de 54 dB.</summary>
     protected static double Meter(double level) => level > 1e-5 ? Math.Clamp((20 * Math.Log10(level) + 54) / 54, 0, 1) : 0;
 
     protected override void OnValueChanged(double o, double n) { base.OnValueChanged(o, n); InvalidateVisual(); }
-    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); _byKeyboard = Keyboard.IsKeyDown(Key.Tab); InvalidateVisual(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
     protected override void OnMouseEnter(MouseEventArgs e) => InvalidateVisual();
     protected override void OnMouseLeave(MouseEventArgs e) => InvalidateVisual();
@@ -49,12 +54,17 @@ public abstract class Slide : RangeBase
         Moved?.Invoke(this, v);
     }
 
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e) { base.OnPreviewMouseDown(e); _byKeyboard = false; InvalidateVisual(); }
+
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
-        // Só depois de um clique, para não estragar volumes ao percorrer a lista.
-        if (!IsKeyboardFocused) return;
-        Move(Value + Math.Sign(e.Delta) * SmallChange * 2);
+        if (!IsEnabled || (WheelNeedsClick && !IsKeyboardFocused)) return;
         e.Handled = true;
+        // Um toque da roda vale 120; os touchpads mandam valores pequenos, que se vão juntando.
+        _wheel += e.Delta;
+        int steps = _wheel / 60;
+        _wheel -= steps * 60;
+        if (steps != 0) Move(Value + steps * SmallChange);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -66,6 +76,8 @@ public abstract class Slide : RangeBase
             Key.Home => Minimum, Key.End => Maximum, _ => null,
         };
         if (v == null) return;
+        _byKeyboard = true;
+        InvalidateVisual();
         Move(v.Value);
         e.Handled = true;
     }

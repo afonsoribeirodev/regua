@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Regua</AssemblyName>
     <RootNamespace>Regua</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Régua</Product>
     <AssemblyTitle>Régua</AssemblyTitle>
     <Company>Afonso Ribeiro</Company>

@@ -22,6 +22,7 @@ sealed class Shell : IDisposable
 
     public Hotkeys Keys { get; } = new();
     public bool Quitting { get; private set; }
+    public Updater Updates { get; } = new();
 
     public Shell(Hub hub)
     {
@@ -45,6 +46,21 @@ sealed class Shell : IDisposable
         var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         t.Tick += (_, _) => { if (_hub.Current is { } s) Update(s); };
         t.Start();
+
+        var u = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        u.Tick += async (_, _) =>
+        {
+            u.Interval = TimeSpan.FromHours(6);
+            if (_hub.Read(x => x.AutoUpdate)) await Updates.Check();
+        };
+        u.Start();
+    }
+
+    /// <summary>Instala já a versão nova; a portátil abre a página de onde se descarrega.</summary>
+    public void UpdateNow()
+    {
+        if (Updater.Install(tray: _window?.IsVisible != true)) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updater.Page) { UseShellExecute = true });
     }
 
     void Say(string text, bool alert) => Application.Current.Dispatcher.BeginInvoke(() => _osd.Say(text, alert));
@@ -86,6 +102,7 @@ sealed class Shell : IDisposable
             m.Add(new Forms.ToolStripMenuItem("Microfone ligado", null, (_, _) => _hub.ToggleMicMute()) { Checked = !s.MicMute });
             m.Add(new Forms.ToolStripSeparator());
         }
+        if (Updates.Ready is { } r) m.Add($"Atualizar para a versão {r.Version}", null, (_, _) => UpdateNow());
         m.Add("Abrir a Régua", null, (_, _) => Open());
         m.Add("Sair", null, (_, _) => Quit());
     }

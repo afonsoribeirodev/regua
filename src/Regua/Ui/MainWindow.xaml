@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Regua.Ui"
-        Title="Régua" Width="1280" Height="740" MinWidth="1060" MinHeight="620"
+        Title="Régua" Width="1120" Height="640" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Foreground="{DynamicResource Ink}"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -14,10 +14,10 @@
     <BooleanToVisibilityConverter x:Key="Show"/>
 
     <DataTemplate x:Key="OutputStrip">
-      <Border Style="{StaticResource Strip}" Width="142">
+      <Border Style="{StaticResource Strip}" Width="{DynamicResource OutputWidth}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
-          <ui:SvgIcon Kind="{Binding DeviceIcon}" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="74"/><RowDefinition/><RowDefinition Height="28"/><RowDefinition Height="61"/></Grid.RowDefinitions>
+          <ui:SvgIcon Kind="{Binding DeviceIcon}" Size="24" HorizontalAlignment="Center" VerticalAlignment="Top"/>
           <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Name}"/>
           <Grid Grid.Row="1" VerticalAlignment="Center">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -46,15 +46,15 @@
     <DataTemplate x:Key="AppStrip">
       <Border Style="{StaticResource Strip}" Width="{DynamicResource AppWidth}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
-          <Image Source="{Binding Icon}" Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-2,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="74"/><RowDefinition/><RowDefinition Height="28"/><RowDefinition Height="61"/></Grid.RowDefinitions>
+          <Image Source="{Binding Icon}" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-1,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
           <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Name}"/>
           <Button Grid.Row="1" Style="{StaticResource Key}" Height="56" VerticalAlignment="Center" Click="AppMenu" ToolTip="Escolher onde se ouve esta aplicação" AutomationProperties.Name="{Binding RouteName}">
             <TextBlock Text="{Binding Route}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12.5" MaxHeight="50"/>
           </Button>
           <ui:Fader Grid.Row="2" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="AppMoved" AutomationProperties.Name="{Binding VolumeName}"/>
           <TextBlock Grid.Row="3" Style="{StaticResource StripValue}" Text="{Binding Percent}"/>
-          <Button Grid.Row="4" Style="{StaticResource KeyMute}" VerticalAlignment="Bottom" Click="AppMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}" Size="17"/></Button>
+          <Button Grid.Row="4" Style="{StaticResource KeyMute}" Click="AppMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}" Size="17"/></Button>
         </Grid>
       </Border>
     </DataTemplate>
@@ -63,13 +63,15 @@
   <Grid x:Name="Root">
     <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions>
 
-    <DockPanel Margin="24,0,0,0" LastChildFill="False">
+    <DockPanel Margin="18,0,0,0" LastChildFill="False">
       <TextBlock Text="Régua" FontSize="16" VerticalAlignment="Center" Margin="0,0,22,0"/>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="CloseClick" ToolTip="Fechar para a bandeja" AutomationProperties.Name="Fechar"><ui:SvgIcon Kind="fechar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="MaxClick" AutomationProperties.Name="Maximizar"><ui:SvgIcon Kind="maximizar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="MinClick" AutomationProperties.Name="Minimizar"><ui:SvgIcon Kind="minimizar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,12,0" Click="SettingsClick" ToolTip="Definições"
               AutomationProperties.Name="Definições" WindowChrome.IsHitTestVisibleInChrome="True"><ui:SvgIcon Kind="definicoes"/></Button>
+      <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Key}" Background="{DynamicResource Signal}" Foreground="{DynamicResource OnSignal}" Padding="12,0" Margin="0,0,10,0" VerticalAlignment="Center"
+              Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Click="UpdateClick" ToolTip="A Régua fecha e volta a abrir em poucos segundos. Se não carregares, atualiza-se da próxima vez que abrir."/>
       <Button x:Name="SceneAdd" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Content="Guardar combinação" Click="SceneAddClick" VerticalAlignment="Center" Margin="0,0,6,0"
               WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Guarda as saídas e os volumes de agora num botão, para voltares a eles com um clique"/>
       <StackPanel x:Name="SceneList" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True"/>
@@ -85,37 +87,39 @@
     </DockPanel>
 
     <!-- Mesa de som -->
-    <Grid x:Name="MixPage" Grid.Row="1" Margin="24,4,18,22">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Grid x:Name="MixPage" Grid.Row="1" Margin="18,2,13,18" SizeChanged="MixSize">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
 
-      <Border x:Name="Problem" Grid.ColumnSpan="4" Background="{DynamicResource Surface}" CornerRadius="8" Margin="0,0,6,14" Padding="18,12" Visibility="Collapsed">
+      <Border x:Name="Problem" Background="{DynamicResource Surface}" CornerRadius="8" Margin="0,0,5,12" Padding="16,10" Visibility="Collapsed">
         <DockPanel>
           <Button x:Name="TakeOver" DockPanel.Dock="Right" Content="Mudar para a Régua" Click="TakeOverClick" VerticalAlignment="Center" Margin="18,0,0,0" Background="{DynamicResource SignalDim}" BorderThickness="0"/>
           <TextBlock x:Name="ProblemText" Style="{StaticResource Note}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
 
-      <TextBlock Grid.Row="1" Style="{StaticResource Group}" Text="Aplicações"/>
-      <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Ouvir em"/>
-      <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Microfone"/>
-      <TextBlock Grid.Row="1" Grid.Column="3" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Geral"/>
+      <Grid Grid.Row="1" HorizontalAlignment="Center">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource Group}" Text="Aplicações"/>
+      <TextBlock Grid.Column="1" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Ouvir em"/>
+      <TextBlock Grid.Column="2" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Microfone"/>
+      <TextBlock Grid.Column="3" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Geral"/>
 
-      <Grid Grid.Row="2">
-        <TextBlock x:Name="NoApps" Style="{StaticResource Note}" MaxWidth="240" HorizontalAlignment="Left" Text="Nenhuma aplicação está a usar som. Assim que uma tocar, aparece aqui."/>
-        <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" SizeChanged="AppSize" ScrollChanged="StripScrolled">
+      <Grid Grid.Row="1">
+        <TextBlock x:Name="NoApps" Style="{StaticResource Note}" Width="145" HorizontalAlignment="Left" Text="Nenhuma aplicação está a usar som. Assim que uma tocar, aparece aqui."/>
+        <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" ScrollChanged="StripScrolled">
           <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource AppStrip}" Focusable="False" MouseWheel="StripWheel"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
         </ScrollViewer>
       </Grid>
 
-      <ScrollViewer x:Name="OutputScroll" Grid.Row="2" Grid.Column="1" Margin="14,0,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" ScrollChanged="StripScrolled">
+      <ScrollViewer x:Name="OutputScroll" Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" ScrollChanged="StripScrolled">
         <ItemsControl x:Name="OutputList" ItemTemplate="{StaticResource OutputStrip}" Focusable="False" MouseWheel="StripWheel"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
       </ScrollViewer>
 
-      <Border Grid.Row="2" Grid.Column="2" Margin="14,0,6,0" Style="{StaticResource Strip}" Width="112">
+      <Border Grid.Row="1" Grid.Column="2" Margin="12,0,5,0" Style="{StaticResource Strip}" Width="{DynamicResource MicWidth}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
-          <ui:SvgIcon x:Name="MicIcon" Kind="microfone" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="74"/><RowDefinition/><RowDefinition Height="28"/><RowDefinition Height="61"/></Grid.RowDefinitions>
+          <ui:SvgIcon x:Name="MicIcon" Kind="microfone" Size="24" HorizontalAlignment="Center" VerticalAlignment="Top"/>
           <TextBlock x:Name="MicName" Style="{StaticResource StripName}"/>
           <StackPanel Grid.Row="1" VerticalAlignment="Center">
             <Button x:Name="MicPick" Style="{StaticResource Key}" Content="Escolher" Click="MicPickClick" ToolTip="Escolher outro microfone"/>
@@ -123,23 +127,24 @@
           </StackPanel>
           <ui:Fader x:Name="Mic" Grid.Row="2" Moved="MicMoved" AutomationProperties.Name="Volume do microfone"/>
           <TextBlock x:Name="MicValue" Grid.Row="3" Style="{StaticResource StripValue}"/>
-          <Button x:Name="MicMute" Grid.Row="4" Style="{StaticResource Key}" Height="66" Click="MicMuteClick"><TextBlock x:Name="MicText" FontSize="14" FontWeight="SemiBold"/></Button>
+          <Button x:Name="MicMute" Grid.Row="4" Style="{StaticResource Key}" Click="MicMuteClick"><TextBlock x:Name="MicText" FontSize="14" FontWeight="SemiBold"/></Button>
         </Grid>
       </Border>
 
-      <Border Grid.Row="2" Grid.Column="3" Margin="14,0,6,0" Style="{StaticResource Strip}" Background="{DynamicResource Press}" Width="124">
+      <Border Grid.Row="1" Grid.Column="3" Margin="12,0,5,0" Style="{StaticResource Strip}" Background="{DynamicResource Press}" Width="{DynamicResource GeneralWidth}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
-          <ui:SvgIcon x:Name="GeneralIcon" Kind="som" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="74"/><RowDefinition/><RowDefinition Height="28"/><RowDefinition Height="61"/></Grid.RowDefinitions>
+          <ui:SvgIcon x:Name="GeneralIcon" Kind="som" Size="24" HorizontalAlignment="Center" VerticalAlignment="Top"/>
           <TextBlock Style="{StaticResource StripName}" Text="Volume geral"/>
           <Button x:Name="NightKey" Grid.Row="1" Style="{StaticResource Key}" Height="56" VerticalAlignment="Center" Click="NightClick" ToolTip="Aproxima os sons baixos dos altos, para não acordares ninguém">
             <TextBlock Text="Modo noite" TextWrapping="Wrap" TextAlignment="Center"/>
           </Button>
           <ui:Fader x:Name="General" Grid.Row="2" Moved="GeneralMoved" AutomationProperties.Name="Volume geral"/>
           <TextBlock x:Name="GeneralValue" Grid.Row="3" Style="{StaticResource StripValue}" FontSize="22" FontWeight="SemiBold"/>
-          <Button x:Name="GeneralMute" Grid.Row="4" Style="{StaticResource Key}" Height="66" Click="GeneralMuteClick"><TextBlock x:Name="GeneralText" FontSize="14" FontWeight="SemiBold"/></Button>
+          <Button x:Name="GeneralMute" Grid.Row="4" Style="{StaticResource Key}" Click="GeneralMuteClick"><TextBlock x:Name="GeneralText" FontSize="14" FontWeight="SemiBold"/></Button>
         </Grid>
       </Border>
+      </Grid>
     </Grid>
 
     <!-- Página de uma saída -->
@@ -157,7 +162,7 @@
           <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="A Régua está em pausa, por isso estes ajustes ainda não se ouvem."/>
         </DockPanel>
       </Border>
-      <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="8" Padding="24,18,24,18">
+      <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="8" Padding="20,14,20,14">
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -172,12 +177,12 @@
                 <ui:Switch x:Name="EqOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Ligado" Toggled="EqOnClick" ToolTip="Desliga para comparares com o som sem equalizador" AutomationProperties.Name="Equalizador ligado"/>
               </DockPanel>
               <WrapPanel x:Name="PresetStrip" Margin="-11,0,0,0"/>
+              <DockPanel LastChildFill="False" Margin="0,8,0,0">
+                <ui:Switch x:Name="SwapSwitch" Style="{StaticResource Switch}" Content="Trocar esquerda e direita" Toggled="SwapClick"/>
+                <Button x:Name="ChTest" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Margin="14,0,0,0" Content="Ouvir teste" Click="ChannelTest" ToolTip="Toca um som à esquerda e depois dois à direita"/>
+              </DockPanel>
             </StackPanel>
           </Grid>
-          <DockPanel LastChildFill="False" Margin="0,16,0,0">
-            <ui:Switch x:Name="SwapSwitch" Style="{StaticResource Switch}" Content="Trocar esquerda e direita" Toggled="SwapClick"/>
-            <Button x:Name="ChTest" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Margin="14,0,0,0" Content="Ouvir teste" Click="ChannelTest" ToolTip="Toca um som à esquerda e depois dois à direita"/>
-          </DockPanel>
         </StackPanel>
       </Border>
       <Grid Grid.Row="3" Margin="0,12,0,0">
@@ -242,6 +247,11 @@
         <ui:Switch x:Name="LevelSwitch" Style="{StaticResource Switch}" Content="Modo noite: aproxima os sons baixos dos altos" HorizontalAlignment="Left" Margin="0,14,0,0" Toggled="LevelClick"/>
         <ui:Switch x:Name="MixerSwitch" Style="{StaticResource Switch}" Content="Deixar a Régua tratar do som" HorizontalAlignment="Left" Margin="0,14,0,0" Toggled="MixerClick"
                    ToolTip="Desligado, o Windows toca como sempre, sem equalizador e numa só saída"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <ui:Switch x:Name="AutoUpdate" Style="{StaticResource Switch}" Content="Atualizar sozinha a partir do GitHub" Toggled="AutoUpdateClick"/>
+          <Button x:Name="UpdateCheck" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Margin="14,0,0,0" Content="Procurar agora" Click="UpdateCheckClick"/>
+        </StackPanel>
 
         <TextBlock Style="{StaticResource Head}" Text="Atalhos" Margin="0,30,0,4"/>
         <TextBlock Style="{StaticResource Note}" Text="Funcionam em qualquer programa ou jogo. Clica num e carrega nas teclas novas. Backspace apaga."/>

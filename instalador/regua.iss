@@ -40,6 +40,9 @@ Name: "{autodesktop}\Régua"; Filename: "{app}\Regua.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\Regua.exe"; Description: "{cm:LaunchProgram,Régua}"; Flags: nowait postinstall skipifsilent
+; Numa atualização automática, volta a abrir como estava.
+Filename: "{app}\Regua.exe"; Flags: nowait; Check: Abrir('janela')
+Filename: "{app}\Regua.exe"; Parameters: "--bandeja"; Flags: nowait; Check: Abrir('bandeja')
 
 [UninstallRun]
 Filename: "{app}\Regua.exe"; Parameters: "--sair"; Flags: runhidden; RunOnceId: "Sair"
@@ -48,12 +51,21 @@ Filename: "{app}\Regua.exe"; Parameters: "--sair"; Flags: runhidden; RunOnceId: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Regua"; Flags: uninsdeletevalue dontcreatekey
 
 [Code]
+function Abrir(Modo: String): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:ABRIR|}') = Modo);
+end;
+
 // Ao atualizar, a cópia aberta repõe o som e fecha antes de ser substituída.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
   if FileExists(ExpandConstant('{app}\Regua.exe')) then
+  begin
     Exec(ExpandConstant('{app}\Regua.exe'), '--sair', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    // O Windows pode demorar um instante a largar o ficheiro.
+    Sleep(1000);
+  end;
   Result := '';
 end;

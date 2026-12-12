@@ -8,6 +8,8 @@ Escolhe onde ouves o som do PC, ajusta-o e controla o volume de cada aplicação
 
 Descarrega o `Regua-Instalar.exe` na [página de versões](https://github.com/afonsoribeirodev/regua/releases/latest). Há também um zip com a versão portátil, que não precisa de instalação.
 
+Depois de instalada, a Régua atualiza-se sozinha: descarrega a versão nova em segundo plano, confirma que o ficheiro é o que foi publicado e instala-o da próxima vez que abrir. Podes desligar isto nas Definições. A versão portátil só avisa.
+
 A aplicação não está assinada, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez.
 
 ## O que faz
@@ -41,7 +43,7 @@ A Régua não instala drivers. Usa uma saída do PC que esteja livre, normalment
 
 - O som chega com um pequeno atraso, de algumas dezenas de milissegundos. Nos fones Bluetooth soma-se ao atraso normal do Bluetooth.
 - Se não houver nenhuma saída livre, é preciso uma virtual, como o [VB-CABLE](https://vb-audio.com/Cable/).
-- As definições ficam em `%APPDATA%\Regua`. A aplicação não envia dados para lado nenhum.
+- As definições ficam em `%APPDATA%\Regua`. A aplicação não envia dados sobre ti. A única ligação à internet é ao GitHub, para procurar versões novas.
 
 ## Compilar
 

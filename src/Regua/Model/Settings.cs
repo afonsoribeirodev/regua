@@ -92,6 +92,7 @@ public sealed class Settings
     public bool MixerOn { get; set; } = true;
     public string? EntryId { get; set; }
     public string? PreviousDefaultId { get; set; }
+    public bool AutoUpdate { get; set; } = true;
     public bool Leveling { get; set; }
     public bool SeenTrayTip { get; set; }
     public int DuckPercent { get; set; } = 35;

@@ -37,6 +37,27 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Compress-Archive dist/Regua.exe saida/Regua-portatil.zip
 
+      - name: Experimentar o instalador e a atualização por cima
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\Programs\Regua\Regua.exe"
+          function Instalar {
+            $p = Start-Process saida/Regua-Instalar.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ABRIR=bandeja' -PassThru
+            if (-not $p.WaitForExit(120000)) { throw 'O instalador não terminou.' }
+            if ($p.ExitCode) { throw "O instalador falhou: $($p.ExitCode)" }
+            Start-Sleep 8
+            $r = @(Get-Process Regua -ErrorAction SilentlyContinue)
+            if ($r.Count -ne 1) { Get-Content "$env:APPDATA\Regua\regua.log" -ErrorAction SilentlyContinue; throw "Há $($r.Count) cópias abertas, devia haver uma." }
+            $r[0].Id
+          }
+          $a = Instalar
+          $b = Instalar
+          if ($a -eq $b) { throw 'A cópia antiga não foi substituída.' }
+          Start-Process $exe '--sair' -Wait
+          Start-Sleep 3
+          if (Get-Process Regua -ErrorAction SilentlyContinue) { throw 'A Régua não fechou.' }
+          "Instalou, atualizou por cima, voltou a abrir e fechou."
+
       - uses: actions/upload-artifact@v4
         with:
           name: regua

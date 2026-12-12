@@ -34,9 +34,8 @@ public partial class MainWindow : Window
     internal MainWindow(Hub hub, Shell shell)
     {
         _hub = hub; _shell = shell;
-        Resources["AppWidth"] = 96.0;
+        (Resources["AppWidth"], Resources["OutputWidth"], Resources["MicWidth"], Resources["GeneralWidth"]) = (92.0, 142.0, 104.0, 112.0);
         InitializeComponent();
-        Width = Math.Min(Width, SystemParameters.WorkArea.Width - 20);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 20);
         OutputList.ItemsSource = _outputs;
         AppList.ItemsSource = _apps;
@@ -126,8 +125,9 @@ public partial class MainWindow : Window
         Merge(_outputs, s.Outputs, r => r.Id, o => o.Id, o => new OutputRow(o.Id), (r, o) => r.Update(o, s, t));
         _hub.Read(x => { foreach (var r in _outputs) if (x.Outputs.FirstOrDefault(o => o.Id == r.Id) is { } p) r.Tone(p); return 0; });
         Merge(_apps, s.Apps, r => r.Key, a => a.Key, a => new AppRow(a), (r, a) => r.Update(a, s, t));
-        FitApps();
+        FitStrips();
         NoApps.Visibility = s.Apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_shell.Updates.Ready is { } r) { UpdateButton.Content = $"Atualizar para {r.Version}"; UpdateButton.Visibility = Visibility.Visible; }
         NeedMixer.Visibility = s.MixerOn ? Visibility.Collapsed : Visibility.Visible;
 
         string names = string.Join("\n", s.Scenes.Select(x => x.Name));
@@ -144,15 +144,28 @@ public partial class MainWindow : Window
         b.SetResourceReference(ForegroundProperty, color == null ? "Soft" : "On" + color);
     }
 
-    /// <summary>As aplicações repartem o espaço que sobra; quando são demais, desliza-se para o lado.</summary>
-    void FitApps()
+    /// <summary>Acerta a largura das tiras com a janela e, se forem mesmo muitas, alarga a janela.</summary>
+    void FitStrips()
     {
-        // Com muitas saídas, são elas a deslizar: o microfone e o volume geral ficam sempre à vista.
-        if (MixPage.ActualWidth > 0) OutputScroll.MaxWidth = Math.Max(296, MixPage.ActualWidth - 276 - 130);
-        double w = _apps.Count == 0 ? 96 : Math.Clamp(Math.Floor(AppScroll.ActualWidth / _apps.Count) - 6, 96, 132);
-        if (!Equals(Resources["AppWidth"], w)) Resources["AppWidth"] = w;
+        int apps = _apps.Count, outs = _outputs.Count;
+        double side = MixPage.Margin.Left + MixPage.Margin.Right, screen = SystemParameters.WorkArea.Width;
+        MinWidth = Math.Min(screen, Math.Max(900, StripLayout.Smallest(apps, outs) + side));
+        if (WindowState == WindowState.Normal && Left + Width > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth)
+            Left = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width;
+        double room = MixPage.ActualWidth;
+        if (room < 1) return;
+
+        var fit = StripLayout.Fit(room, apps, outs);
+        Set("AppWidth", fit.App); Set("OutputWidth", fit.Output); Set("MicWidth", fit.Mic); Set("GeneralWidth", fit.General);
+
+        // Só desliza quando nem o ecrã inteiro chega, e mostra sempre tiras completas.
+        double left = room - (fit.Total(apps, outs) - apps * (fit.App + StripLayout.Gap));
+        AppScroll.MaxWidth = apps == 0 ? double.PositiveInfinity : Math.Max(1, Math.Floor(left / (fit.App + StripLayout.Gap))) * (fit.App + StripLayout.Gap);
+
+        void Set(string key, double w) { if (!Equals(Resources[key], w)) Resources[key] = w; }
     }
-    void AppSize(object s, SizeChangedEventArgs e) { if (e.WidthChanged) FitApps(); }
+    void MixSize(object s, SizeChangedEventArgs e) { if (e.WidthChanged) FitStrips(); }
+
     // A barra de deslizar fica por baixo das tiras, sem as encolher.
     void StripScrolled(object s, ScrollChangedEventArgs e)
     {
@@ -545,6 +558,8 @@ public partial class MainWindow : Window
     {
         if (SettingsPage.Visibility == Visibility.Visible) { BackClick(s, e); return; }
         AutoStart.IsChecked = Shell.AutoStart;
+        AutoUpdate.IsChecked = _hub.Read(x => x.AutoUpdate);
+        UpdateCheck.Content = "Procurar agora";
         DuckRuler.Value = _hub.Read(x => x.DuckPercent) / 100.0;
         DuckText.Text = Pct(DuckRuler.Value) + "%";
         EntryPick.Content = _snap?.Entries.FirstOrDefault(o => o.Id == _snap.EntryId)?.Name ?? "Escolher uma saída";
@@ -571,6 +586,16 @@ public partial class MainWindow : Window
         }
     }
 
+    void AutoUpdateClick(object s, RoutedEventArgs e) { bool on = AutoUpdate.IsChecked == true; _hub.Edit(x => x.AutoUpdate = on); }
+    void UpdateClick(object s, RoutedEventArgs e) { UpdateButton.IsEnabled = false; _shell.UpdateNow(); UpdateButton.IsEnabled = true; }
+    async void UpdateCheckClick(object s, RoutedEventArgs e)
+    {
+        UpdateCheck.IsEnabled = false;
+        UpdateCheck.Content = "A procurar";
+        bool ok = await _shell.Updates.Check();
+        UpdateCheck.Content = !ok ? "Sem resposta. Tentar outra vez" : _shell.Updates.Ready is { } r ? $"Há a versão {r.Version}" : "Já tens a mais recente";
+        UpdateCheck.IsEnabled = true;
+    }
     void AutoStartClick(object s, RoutedEventArgs e) => Shell.AutoStart = AutoStart.IsChecked == true;
     void DuckMoved(Slide r, double v) { DuckText.Text = Pct(v) + "%"; _hub.Edit(x => x.DuckPercent = (int)Math.Round(v * 100)); }
 
