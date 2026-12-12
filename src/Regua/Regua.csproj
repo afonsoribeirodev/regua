@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RollForward>Major</RollForward>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Regua</AssemblyName>
+    <RootNamespace>Regua</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Régua</Product>
+    <AssemblyTitle>Régua</AssemblyTitle>
+    <Company>Afonso Ribeiro</Company>
+    <ApplicationIcon>Assets\regua.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>pt</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <Resource Include="Assets\regua.ico" />
+    <Resource Include="Assets\icones\*.svg" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{CA50B31E-1DF7-41E6-859A-4447288C384F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Regua", "src\Regua\Regua.csproj", "{5B7C4CA6-C81E-4385-83CC-10C71762120D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{09685CC4-1787-409A-8304-FC86C4ADC5FF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Regua.Tests", "tests\Regua.Tests\Regua.Tests.csproj", "{5EF982F7-154F-476E-AE5B-24BE7978C110}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5B7C4CA6-C81E-4385-83CC-10C71762120D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B7C4CA6-C81E-4385-83CC-10C71762120D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B7C4CA6-C81E-4385-83CC-10C71762120D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B7C4CA6-C81E-4385-83CC-10C71762120D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5EF982F7-154F-476E-AE5B-24BE7978C110}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5EF982F7-154F-476E-AE5B-24BE7978C110}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5EF982F7-154F-476E-AE5B-24BE7978C110}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5EF982F7-154F-476E-AE5B-24BE7978C110}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5B7C4CA6-C81E-4385-83CC-10C71762120D} = {CA50B31E-1DF7-41E6-859A-4447288C384F}
+		{5EF982F7-154F-476E-AE5B-24BE7978C110} = {09685CC4-1787-409A-8304-FC86C4ADC5FF}
+	EndGlobalSection
+EndGlobal

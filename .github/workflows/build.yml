@@ -1,0 +1,50 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test --configuration Release
+
+      - name: Publicar a aplicação
+        run: >
+          dotnet publish src/Regua -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist
+
+      - name: Criar o instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          $versao = ([xml](Get-Content src/Regua/Regua.csproj)).Project.PropertyGroup.Version
+          & $iscc "/DVersao=$versao" instalador/regua.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive dist/Regua.exe saida/Regua-portatil.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regua
+          path: saida/*
+
+      - name: Criar a versão no GitHub
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME saida/Regua-Instalar.exe saida/Regua-portatil.zip --title "Régua $env:GITHUB_REF_NAME" --notes-file docs/versao.md
