@@ -23,5 +23,5 @@ public static class Theme
         }
     }
 
-    public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
+    public static Brush Brush(string key) => Application.Current?.Resources[key] as Brush ?? Brushes.Gray;
 }

@@ -16,7 +16,9 @@ public sealed class EqGraph : FrameworkElement
 
     EqCurve? _curve;
     int _selected = -1;
-    bool _drag;
+    bool _drag, _moved;
+    Point _from;
+    Vector _grip;
     double[]? _freqs, _spec, _shown;
 
     public EqCurve? Curve { get => _curve; set { _curve = value; _selected = value?.Bands.Count > 0 ? Math.Clamp(_selected, 0, value.Bands.Count - 1) : -1; InvalidateVisual(); } }
@@ -30,6 +32,8 @@ public sealed class EqGraph : FrameworkElement
     public EqGraph()
     {
         ClipToBounds = true;
+        Focusable = true;
+        FocusVisualStyle = null;
     }
 
     double W => Math.Max(10, ActualWidth - Left - Right);
@@ -77,27 +81,45 @@ public sealed class EqGraph : FrameworkElement
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        if (_curve == null) return;
-        var p = e.GetPosition(this);
+        Focus();    // confirma primeiro o que estiver escrito nas caixas da banda anterior
+        if (Press(e.GetPosition(this), e.ClickCount)) CaptureMouse();
+    }
+
+    public bool Press(Point p, int clicks)
+    {
+        if (_curve == null) return false;
         int hit = Hit(p);
-        if (hit < 0 && e.ClickCount == 2 && _curve.Bands.Count < Equalizer.MaxBands)
+        if (hit < 0 && clicks == 2 && _curve.Bands.Count < Equalizer.MaxBands)
         {
             var band = new EqBand { Freq = Math.Round(F(p.X)), Gain = Math.Round(Db(p.Y), 1), Q = 1.2 };
             Change(() => _curve.Bands.Add(band));
             hit = _curve.Bands.Count - 1;
         }
-        if (hit < 0) return;
+        if (hit < 0) return false;
         _selected = hit;
         _drag = true;
-        CaptureMouse();
+        _moved = false;
+        _from = p;
+        _grip = p - Dot(_curve.Bands[hit]);
         InvalidateVisual();
         SelectionChanged?.Invoke();
+        return true;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         var p = e.GetPosition(this);
-        if (!_drag || _curve == null || _selected < 0) { Cursor = Hit(p) >= 0 ? Cursors.Hand : Cursors.Arrow; return; }
+        if (!_drag) Cursor = Hit(p) >= 0 ? Cursors.Hand : Cursors.Arrow;
+        else Drag(p);
+    }
+
+    /// <summary>Só mexe na banda depois de o rato andar um pouco: um clique serve para a escolher.</summary>
+    public void Drag(Point p)
+    {
+        if (!_drag || _curve == null || _selected < 0 || _selected >= _curve.Bands.Count) return;
+        if (!_moved && (p - _from).Length < 4) return;
+        _moved = true;
+        p -= _grip;
         var b = _curve.Bands[_selected];
         double f = F(p.X), g = Db(p.Y);
         if (Math.Abs(g) < 0.35) g = 0;

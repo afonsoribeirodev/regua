@@ -341,6 +341,7 @@ public partial class MainWindow : Window
         if (_device == null) return;
         DeviceName.Text = _device.Label;
         Graph.Selected = 0;
+        _beforeReset = null;
         ShowEq();
         SwapSwitch.IsChecked = _device.Swap;
         MonoSwitch.IsChecked = _device.Mono;
@@ -378,11 +379,37 @@ public partial class MainWindow : Window
     }
 
     void EqOnClick(object s, RoutedEventArgs e) { bool on = EqOn.IsChecked == true; EditDevice(d => d.Eq.On = on); ShowEq(); }
-    void EqSlotClick(object s, RoutedEventArgs e) { bool b = EqB.IsChecked == true; EditDevice(d => d.Eq.UseB = b); ShowEq(); }
+    void EqSlotClick(object s, RoutedEventArgs e) { bool b = EqB.IsChecked == true; EditDevice(d => d.Eq.UseB = b); _beforeReset = null; ShowEq(); }
+
+    (EqCurve Curve, double Bass, double Mid, double Treble)? _beforeReset;
+
+    /// <summary>Põe a curva à vista e os três potenciómetros a zero. Até à mudança seguinte, o mesmo botão desfaz.</summary>
+    void EqResetClick(object s, RoutedEventArgs e)
+    {
+        if (_device is not { } dev) return;
+        var back = _beforeReset;
+        _beforeReset = back == null ? (dev.Eq.Active.Clone(), dev.Bass, dev.Mid, dev.Treble) : null;
+        var to = back ?? (EqPresets.Flat(), 0, 0, 0);
+        EditDevice(d => { d.Eq.Active = to.Curve; (d.Bass, d.Mid, d.Treble) = (to.Bass, to.Mid, to.Treble); });
+        (Bass.Value, Mid.Value, Treble.Value) = (to.Bass, to.Mid, to.Treble);
+        Graph.Selected = 0;
+        ShowEq();
+    }
+
+    void ShowReset()
+    {
+        if (_device is not { } d) return;
+        bool flat = d.Bass == 0 && d.Mid == 0 && d.Treble == 0 && EqPresets.Export(d.Eq.Active) == EqPresets.Export(EqPresets.Flat());
+        if (!flat) _beforeReset = null;
+        EqResetText.Text = _beforeReset == null ? "Repor tudo" : "Desfazer";
+        System.Windows.Automation.AutomationProperties.SetName(EqReset, EqResetText.Text);
+        EqReset.ToolTip = _beforeReset == null ? "Põe a zero os três botões, as bandas e o ganho desta afinação" : "Volta ao que tinhas antes de repor";
+        EqReset.IsEnabled = !flat || _beforeReset != null;
+    }
 
     void SetCurve(EqCurve c) { EditDevice(d => { d.Eq.Active = c; d.Eq.On = true; }); Graph.Selected = 0; ShowEq(); }
 
-    void ToneMoved(Slide r, double v) => EditDevice(d => d.SetTone((string)r.Tag, v));
+    void ToneMoved(Slide r, double v) { EditDevice(d => d.SetTone((string)r.Tag, v)); ShowReset(); }
 
     /// <summary>Mostra as afinações prontas e assinala a que está em uso.</summary>
     void ShowPresets()
@@ -395,11 +422,11 @@ public partial class MainWindow : Window
         {
             bool same = EqPresets.Export(make()) == now;
             any |= same;
-            var r = new RadioButton { Content = name, Style = (Style)FindResource("Choice"), GroupName = "presets", IsChecked = same, Margin = new Thickness(0, 0, 4, 4) };
+            var r = new RadioButton { Content = name, Style = (Style)FindResource("Preset"), GroupName = "presets", IsChecked = same, Margin = new Thickness(0, 0, 4, 4) };
             r.Click += (_, _) => SetCurve(make());
             PresetStrip.Children.Add(r);
         }
-        if (!any) PresetStrip.Children.Add(new RadioButton { Content = "A minha afinação", Style = (Style)FindResource("Choice"), GroupName = "presets", IsChecked = true });
+        if (!any) PresetStrip.Children.Add(new RadioButton { Content = "A minha afinação", Style = (Style)FindResource("Preset"), GroupName = "presets", IsChecked = true });
     }
 
     void EqFileClick(object s, RoutedEventArgs e) => OpenMenu((FrameworkElement)s, new object[]
@@ -442,6 +469,7 @@ public partial class MainWindow : Window
     void ShowBand()
     {
         if (_device == null) return;
+        ShowReset();
         var curve = _device.Eq.Active;
         if (BandStrip.Children.Count != curve.Bands.Count)
         {
@@ -519,7 +547,7 @@ public partial class MainWindow : Window
             ShowBand(); Graph.InvalidateVisual();
         })));
     }
-    void BandOnClick(object s, RoutedEventArgs e) { if (Band is { } b) { bool on = BandOn.IsChecked == true; _hub.Edit(_ => b.On = on); Graph.InvalidateVisual(); } }
+    void BandOnClick(object s, RoutedEventArgs e) { if (Band is { } b) { bool on = BandOn.IsChecked == true; _hub.Edit(_ => b.On = on); ShowReset(); Graph.InvalidateVisual(); } }
     void BandRemoveClick(object s, RoutedEventArgs e)
     {
         if (Band is not { } b || _device == null) return;

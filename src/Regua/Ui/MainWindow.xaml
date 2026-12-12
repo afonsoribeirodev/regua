@@ -190,8 +190,11 @@
               <DockPanel LastChildFill="False" Margin="0,0,0,10">
                 <TextBlock Style="{StaticResource Head}" Text="Equalizador" VerticalAlignment="Center"/>
                 <ui:Switch x:Name="EqOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Ligado" Toggled="EqOnClick" ToolTip="Desliga para comparares com o som sem equalizador" AutomationProperties.Name="Equalizador ligado"/>
+                <Button x:Name="EqReset" DockPanel.Dock="Right" Background="{DynamicResource Well}" BorderBrush="{DynamicResource Signal}" BorderThickness="1.5" Margin="0,0,18,0" Click="EqResetClick">
+                  <StackPanel Orientation="Horizontal"><ui:SvgIcon Kind="repor" Size="17" Margin="0,0,8,0"/><TextBlock x:Name="EqResetText" Text="Repor tudo" VerticalAlignment="Center"/></StackPanel>
+                </Button>
               </DockPanel>
-              <WrapPanel x:Name="PresetStrip" Margin="-11,0,0,0"/>
+              <WrapPanel x:Name="PresetStrip"/>
               <DockPanel LastChildFill="False" Margin="0,8,0,0">
                 <ui:Switch x:Name="SwapSwitch" Style="{StaticResource Switch}" Content="Trocar esquerda e direita" Toggled="SwapClick"/>
                 <Button x:Name="ChTest" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Margin="14,0,0,0" Content="Ouvir teste" Click="ChannelTest" ToolTip="Toca um som à esquerda e depois dois à direita"/>
@@ -217,7 +220,7 @@
         <StackPanel x:Name="BandStrip" Orientation="Horizontal" Margin="0,0,14,0"/>
         <StackPanel x:Name="BandEdit" Orientation="Horizontal">
           <Button x:Name="BandType" Click="BandTypeClick" ToolTip="Tipo de filtro" MinWidth="92"/>
-          <TextBox x:Name="BandFreq" Width="62" Margin="10,0,4,0" TextAlignment="Right" LostKeyboardFocus="BandDone" KeyDown="BandKey" AutomationProperties.Name="Frequência em hertz"/>
+          <TextBox x:Name="BandFreq" Width="72" Margin="10,0,4,0" TextAlignment="Right" LostKeyboardFocus="BandDone" KeyDown="BandKey" AutomationProperties.Name="Frequência em hertz"/>
           <TextBlock Text="Hz" VerticalAlignment="Center" Foreground="{DynamicResource Soft}"/>
           <TextBox x:Name="BandGain" Width="54" Margin="10,0,4,0" TextAlignment="Right" LostKeyboardFocus="BandDone" KeyDown="BandKey" AutomationProperties.Name="Ganho em decibéis"/>
           <TextBlock Text="dB" VerticalAlignment="Center" Foreground="{DynamicResource Soft}"/>

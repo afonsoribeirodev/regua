@@ -68,6 +68,31 @@ public class UiTests
         Assert.Equal(0.5f, s.Ducked["vlc.exe"]);
     }
 
+    [Fact]
+    public void Clicar_numa_banda_escolhe_a_sem_a_mudar() => OnSta(() =>
+    {
+        var c = Regua.Model.EqPresets.Flat();
+        c.Bands[1].Gain = 1.5;
+        double freq = c.Bands[1].Freq;
+        var g = new EqGraph { Curve = c };
+        g.Arrange(new System.Windows.Rect(0, 0, 900, 200));
+        // Sítio da banda no gráfico, com as margens dele (30 à esquerda, 10 à direita, 8 em cima, 22 em baixo).
+        double w = 860, h = 170;
+        var dot = new System.Windows.Point(30 + w * Math.Log(freq / 20) / Math.Log(1000), 8 + h / 2 - 1.5 / 18 * h / 2);
+        var off = dot + new System.Windows.Vector(6, 7);
+
+        Assert.True(g.Press(off, 1));
+        g.Drag(off);
+        g.Drag(off + new System.Windows.Vector(1, 2));
+        Assert.Equal(1, g.Selected);
+        Assert.Equal((freq, 1.5), (c.Bands[1].Freq, c.Bands[1].Gain));
+
+        // A arrastar, a banda acompanha o rato sem saltar para debaixo dele.
+        g.Drag(off + new System.Windows.Vector(0, -h / 6));
+        Assert.Equal(7.5, c.Bands[1].Gain, 1);
+        Assert.Equal(freq, c.Bands[1].Freq, 0);
+    });
+
     static void Wheel(Slide s, int delta) =>
         s.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = Mouse.MouseWheelEvent });
 
