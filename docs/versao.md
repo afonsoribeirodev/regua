@@ -1,6 +1,9 @@
-Primeira versão.
+A janela principal passou a ser uma mesa de som.
 
-- **Regua-Instalar.exe**: instala a Régua, sem precisar de permissões de administrador.
-- **Regua-portatil.zip**: um só ficheiro, sem instalação.
+- Um fader com luzes de nível para cada aplicação, saída, microfone e volume geral.
+- Potenciómetros de graves, médios e agudos em cada saída. Duplo clique volta ao normal.
+- Trocar esquerda e direita com uma tecla, sem sair da mesa.
+- Modo noite ao lado do volume geral.
+- O equalizador completo abre logo em "Ajustar".
 
-Se usas o Voicemeeter, abre a Régua com ele aberto e carrega em "Mudar para a Régua" para copiar o teu equalizador.
+Quem já tem a Régua só precisa de correr o **Regua-Instalar.exe** por cima. As definições mantêm-se. **Regua-portatil.zip** não precisa de instalação.

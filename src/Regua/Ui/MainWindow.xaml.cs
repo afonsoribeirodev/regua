@@ -34,7 +34,9 @@ public partial class MainWindow : Window
     internal MainWindow(Hub hub, Shell shell)
     {
         _hub = hub; _shell = shell;
+        Resources["AppWidth"] = 96.0;
         InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width - 20);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 20);
         OutputList.ItemsSource = _outputs;
         AppList.ItemsSource = _apps;
@@ -104,6 +106,9 @@ public partial class MainWindow : Window
         if (t > _generalHeld) { General.Value = s.General; GeneralValue.Text = Pct(s.General); }
         General.Muted = s.GeneralMute;
         GeneralIcon.Kind = s.GeneralMute ? "sem-som" : "som";
+        GeneralText.Text = s.GeneralMute ? "Em silêncio" : "Silenciar";
+        Light(GeneralMute, s.GeneralMute ? "Alert" : null);
+        Light(NightKey, LevelSwitch.IsChecked == true ? "Signal" : null);
         GeneralMute.ToolTip = s.GeneralMute ? "Voltar a ouvir" : "Silenciar tudo";
         System.Windows.Automation.AutomationProperties.SetName(GeneralMute, (string)GeneralMute.ToolTip);
 
@@ -111,21 +116,54 @@ public partial class MainWindow : Window
         Mic.Muted = s.MicMute;
         Mic.IsEnabled = MicMute.IsEnabled = MicTestButton.IsEnabled = s.MicId != null;
         MicText.Text = s.MicMute ? "Desligado" : "Ligado";
-        MicHint.Text = s.MicMute ? "Ninguém te ouve. Clica para ligar." : "Clica para te calares";
         MicIcon.Kind = s.MicMute ? "microfone-desligado" : "microfone";
-        MicMute.SetResourceReference(ForegroundProperty, s.MicMute ? "Alert" : "Ink");
-        MicMute.ToolTip = s.MicMute ? "Ligar o microfone" : "Desligar o microfone";
+        Light(MicMute, s.MicMute ? "Alert" : "Signal");
+        MicMute.ToolTip = s.MicMute ? "Ligar o microfone. Agora ninguém te ouve." : "Desligar o microfone";
         System.Windows.Automation.AutomationProperties.SetName(MicMute, (string)MicMute.ToolTip);
-        MicName.Text = s.Mics.FirstOrDefault(m => m.Id == s.MicId)?.Name ?? "Nenhum ligado";
+        MicName.Text = s.Mics.FirstOrDefault(m => m.Id == s.MicId)?.Name ?? "Nenhum";
+        MicName.ToolTip = MicName.Text;
 
         Merge(_outputs, s.Outputs, r => r.Id, o => o.Id, o => new OutputRow(o.Id), (r, o) => r.Update(o, s, t));
+        _hub.Read(x => { foreach (var r in _outputs) if (x.Outputs.FirstOrDefault(o => o.Id == r.Id) is { } p) r.Tone(p); return 0; });
         Merge(_apps, s.Apps, r => r.Key, a => a.Key, a => new AppRow(a), (r, a) => r.Update(a, s, t));
+        FitApps();
         NoApps.Visibility = s.Apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         NeedMixer.Visibility = s.MixerOn ? Visibility.Collapsed : Visibility.Visible;
 
         string names = string.Join("\n", s.Scenes.Select(x => x.Name));
         if (names != _scenesShown) { _scenesShown = names; ShowScenes(s.Scenes); }
         _shell.Update(s);
+    }
+
+    /// <summary>Acende uma tecla fora das listas: verde, vermelha ou apagada.</summary>
+    static void Light(Button b, string? color)
+    {
+        if ((string?)b.Tag == (color ?? "")) return;
+        b.Tag = color ?? "";
+        b.SetResourceReference(BackgroundProperty, color ?? "Well");
+        b.SetResourceReference(ForegroundProperty, color == null ? "Soft" : "On" + color);
+    }
+
+    /// <summary>As aplicações repartem o espaço que sobra; quando são demais, desliza-se para o lado.</summary>
+    void FitApps()
+    {
+        // Com muitas saídas, são elas a deslizar: o microfone e o volume geral ficam sempre à vista.
+        if (MixPage.ActualWidth > 0) OutputScroll.MaxWidth = Math.Max(296, MixPage.ActualWidth - 276 - 130);
+        double w = _apps.Count == 0 ? 96 : Math.Clamp(Math.Floor(AppScroll.ActualWidth / _apps.Count) - 6, 96, 132);
+        if (!Equals(Resources["AppWidth"], w)) Resources["AppWidth"] = w;
+    }
+    void AppSize(object s, SizeChangedEventArgs e) { if (e.WidthChanged) FitApps(); }
+    // A barra de deslizar fica por baixo das tiras, sem as encolher.
+    void StripScrolled(object s, ScrollChangedEventArgs e)
+    {
+        var v = (ScrollViewer)s;
+        v.Margin = new Thickness(v.Margin.Left, 0, 0, v.ComputedHorizontalScrollBarVisibility == Visibility.Visible ? -12 : 0);
+    }
+    void StripWheel(object s, MouseWheelEventArgs e)
+    {
+        var v = s == AppList ? AppScroll : OutputScroll;
+        v.ScrollToHorizontalOffset(v.HorizontalOffset - e.Delta);
+        e.Handled = true;
     }
 
     static void Merge<TRow, T>(ObservableCollection<TRow> rows, IReadOnlyList<T> items, Func<TRow, string> rk, Func<T, string> ik, Func<T, TRow> make, Action<TRow, T> update)
@@ -149,7 +187,7 @@ public partial class MainWindow : Window
     void MixerClick(object s, RoutedEventArgs e) => _hub.SetMixer(MixerSwitch.IsChecked == true);
     void LevelClick(object s, RoutedEventArgs e) { bool on = LevelSwitch.IsChecked == true; _hub.Edit(x => x.Leveling = on); }
     void GeneralMuteClick(object s, RoutedEventArgs e) => _hub.ToggleGeneralMute();
-    void GeneralMoved(LineSlider r, double v)
+    void GeneralMoved(Slide r, double v)
     {
         _generalHeld = Environment.TickCount64 + 500;
         GeneralValue.Text = Pct(v);
@@ -158,11 +196,21 @@ public partial class MainWindow : Window
 
     void CardPick(object s, RoutedEventArgs e) => _hub.Solo(Row<OutputRow>(s).Id);
     void CardJoin(object s, RoutedEventArgs e) => _hub.ToggleOutput(Row<OutputRow>(s).Id);
-    void OutputMoved(LineSlider r, double v) { var row = Row<OutputRow>(r); row.Hold(v); _hub.SetOutputVolume(row.Id, (float)v); }
+    void OutputMoved(Slide r, double v) { var row = Row<OutputRow>(r); row.Hold(v); _hub.SetOutputVolume(row.Id, (float)v); }
     void OutputMute(object s, RoutedEventArgs e) { var row = Row<OutputRow>(s); _hub.SetOutputMute(row.Id, !row.Mute); }
     void OutputOpen(object s, RoutedEventArgs e) => OpenDevice(Row<OutputRow>(s).Id);
 
-    void AppMoved(LineSlider r, double v) { var row = Row<AppRow>(r); row.Hold(v); _hub.SetAppVolume(row.Key, (float)v); }
+    void StripTone(Slide r, double v) => EditRow(Row<OutputRow>(r), p => p.SetTone((string)r.Tag, v));
+    void StripSwap(object s, RoutedEventArgs e) => EditRow(Row<OutputRow>(s), p => p.Swap = !p.Swap);
+    void EditRow(OutputRow row, Action<OutputPrefs> a) => _hub.Edit(x =>
+    {
+        if (x.Outputs.FirstOrDefault(o => o.Id == row.Id) is not { } p) return;
+        a(p);
+        row.Tone(p);
+    });
+    void NightClick(object s, RoutedEventArgs e) => _hub.Edit(x => x.Leveling = !x.Leveling);
+
+    void AppMoved(Slide r, double v) { var row = Row<AppRow>(r); row.Hold(v); _hub.SetAppVolume(row.Key, (float)v); }
     void AppMute(object s, RoutedEventArgs e) { var row = Row<AppRow>(s); _hub.SetAppMute(row.Key, !row.Mute); }
 
     void AppMenu(object s, RoutedEventArgs e)
@@ -202,7 +250,7 @@ public partial class MainWindow : Window
         if (list.Count == 0) list.Add(new MenuItem { Header = "Liga um microfone para o veres aqui", IsEnabled = false });
         OpenMenu(MicPick, list);
     }
-    void MicMoved(LineSlider r, double v)
+    void MicMoved(Slide r, double v)
     {
         _micHeld = Environment.TickCount64 + 500;
         MicValue.Text = Pct(v);
@@ -281,8 +329,6 @@ public partial class MainWindow : Window
         SwapSwitch.IsChecked = _device.Swap;
         MonoSwitch.IsChecked = _device.Mono;
         (Bass.Value, Mid.Value, Treble.Value) = (_device.Bass, _device.Mid, _device.Treble);
-        ShowTone();
-        ShowAdvanced();
         Balance.Value = _device.Balance;
         Delay.Value = _device.DelayMs;
         ShowBalance();
@@ -320,23 +366,7 @@ public partial class MainWindow : Window
 
     void SetCurve(EqCurve c) { EditDevice(d => { d.Eq.Active = c; d.Eq.On = true; }); Graph.Selected = 0; ShowEq(); }
 
-    void ToneMoved(LineSlider r, double v)
-    {
-        if (Math.Abs(v) < 0.6) { v = 0; r.Value = 0; }
-        v = Math.Round(v * 2) / 2;
-        string which = (string)r.Tag;
-        EditDevice(d => { if (which == "0") d.Bass = v; else if (which == "1") d.Mid = v; else d.Treble = v; d.Eq.On = true; });
-        EqOn.IsChecked = true;
-        Graph.Bypassed = false;
-        ShowTone();
-    }
-
-    void ShowTone()
-    {
-        if (_device == null) return;
-        static string T(double v) => v == 0 ? "Normal" : v > 0 ? $"+{v:0.#}" : $"−{-v:0.#}";
-        BassText.Text = T(_device.Bass); MidText.Text = T(_device.Mid); TrebleText.Text = T(_device.Treble);
-    }
+    void ToneMoved(Slide r, double v) => EditDevice(d => d.SetTone((string)r.Tag, v));
 
     /// <summary>Mostra as afinações prontas e assinala a que está em uso.</summary>
     void ShowPresets()
@@ -354,15 +384,6 @@ public partial class MainWindow : Window
             PresetStrip.Children.Add(r);
         }
         if (!any) PresetStrip.Children.Add(new RadioButton { Content = "A minha afinação", Style = (Style)FindResource("Choice"), GroupName = "presets", IsChecked = true });
-    }
-
-    void AdvancedClick(object s, RoutedEventArgs e) { bool on = Advanced.Visibility != Visibility.Visible; _hub.Edit(x => x.Advanced = on); ShowAdvanced(); }
-    void ShowAdvanced()
-    {
-        bool on = _hub.Read(x => x.Advanced);
-        Advanced.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        PresetStrip.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-        AdvancedButton.Content = on ? "Esconder opções avançadas" : "Opções avançadas";
     }
 
     void EqFileClick(object s, RoutedEventArgs e) => OpenMenu((FrameworkElement)s, new object[]
@@ -515,8 +536,8 @@ public partial class MainWindow : Window
         BalanceText.Text = b == 0 ? "Ao centro" : b < 0 ? $"{-b:0}% esquerda" : $"{b:0}% direita";
         DelayText.Text = Delay.Value < 0.5 ? "Nenhum" : $"{Delay.Value:0} ms";
     }
-    void BalanceMoved(LineSlider r, double v) { EditDevice(d => d.Balance = v); ShowBalance(); }
-    void DelayMoved(LineSlider r, double v) { EditDevice(d => d.DelayMs = Math.Round(v)); ShowBalance(); }
+    void BalanceMoved(Slide r, double v) { EditDevice(d => d.Balance = v); ShowBalance(); }
+    void DelayMoved(Slide r, double v) { EditDevice(d => d.DelayMs = Math.Round(v)); ShowBalance(); }
 
     // ---------------------------------------------------------------- definições
 
@@ -551,7 +572,7 @@ public partial class MainWindow : Window
     }
 
     void AutoStartClick(object s, RoutedEventArgs e) => Shell.AutoStart = AutoStart.IsChecked == true;
-    void DuckMoved(LineSlider r, double v) { DuckText.Text = Pct(v) + "%"; _hub.Edit(x => x.DuckPercent = (int)Math.Round(v * 100)); }
+    void DuckMoved(Slide r, double v) { DuckText.Text = Pct(v) + "%"; _hub.Edit(x => x.DuckPercent = (int)Math.Round(v * 100)); }
 
     void EntryPickClick(object s, RoutedEventArgs e)
     {

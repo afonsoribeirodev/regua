@@ -569,7 +569,7 @@ public sealed class Hub : IDisposable
         uint pid = c.GetProcessID;
         if (pid == Environment.ProcessId) return false;
         string key; string name; string? path = null;
-        if (pid == 0 || c.IsSystemSoundsSession) { key = "sistema"; name = "Sons do Windows"; }
+        if (pid == 0 || c.IsSystemSoundsSession) { key = "sistema"; name = "Windows"; }
         else
         {
             path = Native.ProcessPath(pid);

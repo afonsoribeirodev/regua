@@ -8,8 +8,9 @@ public static class Theme
 {
     static readonly (string Key, string Hex)[] Palette =
     {
-        ("Bg", "#17181B"), ("Surface", "#1F2125"), ("Press", "#2A2C32"), ("Line", "#2C2E34"), ("Faint", "#4A4D56"),
-        ("Soft", "#9DA0A8"), ("Ink", "#F2F2F3"), ("Signal", "#6C98FF"), ("SignalDim", "#3D5490"), ("InkDim", "#6A6D76"), ("Alert", "#FF7A70"),
+        ("Bg", "#171B20"), ("Surface", "#252B33"), ("Press", "#303844"), ("Well", "#12161B"), ("Knob", "#3A4452"), ("Line", "#303844"), ("Faint", "#4A5563"),
+        ("Soft", "#A3AEBB"), ("Ink", "#E1E7EE"), ("Bright", "#FFFFFF"), ("InkDim", "#6B7684"),
+        ("Signal", "#53D678"), ("SignalDim", "#2B7A46"), ("OnSignal", "#07290F"), ("Warm", "#F5C542"), ("Alert", "#FF6B5C"), ("OnAlert", "#350500"),
     };
 
     public static void Start()

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Regua.Ui"
-        Title="Régua" Width="1080" Height="800" MinWidth="980" MinHeight="660"
+        Title="Régua" Width="1280" Height="740" MinWidth="1060" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Foreground="{DynamicResource Ink}"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -13,156 +13,137 @@
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="Show"/>
 
-    <DataTemplate x:Key="OutputCard">
-      <Border CornerRadius="14" Background="{DynamicResource Surface}" BorderThickness="1.5" Margin="0,0,12,12" Padding="8,8,8,6">
-        <Border.Style>
-          <Style TargetType="Border">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Style.Triggers><DataTrigger Binding="{Binding On}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Signal}"/></DataTrigger></Style.Triggers>
-          </Style>
-        </Border.Style>
-        <StackPanel>
-          <Button Style="{StaticResource Plain}" HorizontalContentAlignment="Stretch" Padding="8,8" Click="CardPick" AutomationProperties.Name="{Binding PickName}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <Border Width="42" Height="42" CornerRadius="21">
-                <Border.Style>
-                  <Style TargetType="Border">
-                    <Setter Property="Background" Value="{DynamicResource Press}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource Soft}"/>
-                    <Style.Triggers><DataTrigger Binding="{Binding On}" Value="True"><Setter Property="Background" Value="{DynamicResource Signal}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource Bg}"/></DataTrigger></Style.Triggers>
-                  </Style>
-                </Border.Style>
-                <ui:SvgIcon Kind="{Binding DeviceIcon}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" ToolTip="{Binding Name}"/>
-                <TextBlock Text="{Binding Sub}" FontSize="13" Foreground="{DynamicResource Soft}" ToolTip="{Binding Sub}"/>
-              </StackPanel>
-            </Grid>
-          </Button>
-          <Grid Margin="8,4,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <ui:LineSlider Height="32" Accent="True" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="OutputMoved" AutomationProperties.Name="{Binding VolumeName}"/>
-            <TextBlock Grid.Column="1" Text="{Binding Percent}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <Button Grid.Column="2" Style="{StaticResource IconButton}" Click="OutputMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}"/></Button>
+    <DataTemplate x:Key="OutputStrip">
+      <Border Style="{StaticResource Strip}" Width="142">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+          <ui:SvgIcon Kind="{Binding DeviceIcon}" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Name}"/>
+          <Grid Grid.Row="1" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <ui:Knob Tag="0" Label="Graves" Value="{Binding Bass, Mode=OneWay}" Moved="StripTone" AutomationProperties.Name="{Binding BassName}"/>
+            <ui:Knob Grid.Column="1" Tag="1" Label="Médios" Value="{Binding Mid, Mode=OneWay}" Moved="StripTone" AutomationProperties.Name="{Binding MidName}"/>
+            <ui:Knob Grid.Column="2" Tag="2" Label="Agudos" Value="{Binding Treble, Mode=OneWay}" Moved="StripTone" AutomationProperties.Name="{Binding TrebleName}"/>
           </Grid>
-          <DockPanel LastChildFill="False">
-            <Button Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Click="OutputOpen" ToolTip="Graves, agudos, trocar lados e mais" AutomationProperties.Name="{Binding OpenName}">
-              <StackPanel Orientation="Horizontal"><ui:SvgIcon Kind="ajustar" Size="15" Margin="0,1,7,0"/><TextBlock Text="Ajustar som"/></StackPanel>
-            </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Content="{Binding JoinText}" Visibility="{Binding CanJoin, Converter={StaticResource Show}}"
-                    Click="CardJoin" ToolTip="{Binding JoinTip}" AutomationProperties.Name="{Binding JoinName}"/>
-          </DockPanel>
-        </StackPanel>
+          <ui:Fader Grid.Row="2" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="OutputMoved" AutomationProperties.Name="{Binding VolumeName}"/>
+          <TextBlock Grid.Row="3" Style="{StaticResource StripValue}" Text="{Binding Percent}"/>
+          <StackPanel Grid.Row="4">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="34" Margin="4,0,0,0" Visibility="{Binding CanJoin, Converter={StaticResource Show}}"
+                      Click="CardJoin" ToolTip="{Binding JoinTip}" AutomationProperties.Name="{Binding JoinName}"><ui:SvgIcon Kind="{Binding JoinIcon}" Size="16"/></Button>
+              <Button Style="{StaticResource KeyOn}" Click="CardPick" Content="{Binding PickText}" ToolTip="{Binding Sub}" AutomationProperties.Name="{Binding PickName}"/>
+            </DockPanel>
+            <UniformGrid Rows="1" Margin="-2,6,-2,0">
+              <Button Style="{StaticResource KeyMute}" Margin="2,0" Click="OutputMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}" Size="17"/></Button>
+              <Button Style="{StaticResource KeySwap}" Margin="2,0" Click="StripSwap" ToolTip="{Binding SwapTip}" AutomationProperties.Name="{Binding SwapName}"><ui:SvgIcon Kind="trocar" Size="17"/></Button>
+              <Button Style="{StaticResource Key}" Margin="2,0" Click="OutputOpen" ToolTip="Equalizador e mais ajustes" AutomationProperties.Name="{Binding OpenName}"><ui:SvgIcon Kind="ajustar" Size="17"/></Button>
+            </UniformGrid>
+          </StackPanel>
+        </Grid>
       </Border>
     </DataTemplate>
 
-    <DataTemplate x:Key="AppRow">
-      <Grid Height="52">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="46"/><ColumnDefinition Width="132"/><ColumnDefinition/><ColumnDefinition Width="34"/><ColumnDefinition Width="38"/><ColumnDefinition Width="140"/>
-        </Grid.ColumnDefinitions>
-        <Image Source="{Binding Icon}" Width="30" Height="30" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <ui:LineSlider Grid.Column="2" Height="32" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="AppMoved" AutomationProperties.Name="{Binding VolumeName}"/>
-        <TextBlock Grid.Column="3" Text="{Binding Percent}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-        <Button Grid.Column="4" Style="{StaticResource IconButton}" Margin="4,0,0,0" Click="AppMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}"/></Button>
-        <Button Grid.Column="5" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" VerticalAlignment="Center" Margin="4,0,0,0" Click="AppMenu" ToolTip="Escolher onde se ouve esta aplicação" AutomationProperties.Name="{Binding RouteName}">
-          <DockPanel><ui:SvgIcon DockPanel.Dock="Right" Kind="abrir" Size="14" Margin="5,2,0,0"/><TextBlock Text="{Binding Route}"/></DockPanel>
-        </Button>
-      </Grid>
+    <DataTemplate x:Key="AppStrip">
+      <Border Style="{StaticResource Strip}" Width="{DynamicResource AppWidth}">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+          <Image Source="{Binding Icon}" Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-2,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Name}"/>
+          <Button Grid.Row="1" Style="{StaticResource Key}" Height="56" VerticalAlignment="Center" Click="AppMenu" ToolTip="Escolher onde se ouve esta aplicação" AutomationProperties.Name="{Binding RouteName}">
+            <TextBlock Text="{Binding Route}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12.5" MaxHeight="50"/>
+          </Button>
+          <ui:Fader Grid.Row="2" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="AppMoved" AutomationProperties.Name="{Binding VolumeName}"/>
+          <TextBlock Grid.Row="3" Style="{StaticResource StripValue}" Text="{Binding Percent}"/>
+          <Button Grid.Row="4" Style="{StaticResource KeyMute}" VerticalAlignment="Bottom" Click="AppMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}" Size="17"/></Button>
+        </Grid>
+      </Border>
     </DataTemplate>
   </Window.Resources>
 
   <Grid x:Name="Root">
     <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions>
 
-    <DockPanel Margin="32,0,0,0" LastChildFill="False">
+    <DockPanel Margin="24,0,0,0" LastChildFill="False">
       <TextBlock Text="Régua" FontSize="16" VerticalAlignment="Center" Margin="0,0,22,0"/>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="CloseClick" ToolTip="Fechar para a bandeja" AutomationProperties.Name="Fechar"><ui:SvgIcon Kind="fechar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="MaxClick" AutomationProperties.Name="Maximizar"><ui:SvgIcon Kind="maximizar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" Click="MinClick" AutomationProperties.Name="Minimizar"><ui:SvgIcon Kind="minimizar" Size="15"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,12,0" Click="SettingsClick" ToolTip="Definições"
               AutomationProperties.Name="Definições" WindowChrome.IsHitTestVisibleInChrome="True"><ui:SvgIcon Kind="definicoes"/></Button>
+      <Button x:Name="SceneAdd" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Content="Guardar combinação" Click="SceneAddClick" VerticalAlignment="Center" Margin="0,0,6,0"
+              WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Guarda as saídas e os volumes de agora num botão, para voltares a eles com um clique"/>
+      <StackPanel x:Name="SceneList" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True"/>
+      <Popup x:Name="ScenePopup" PlacementTarget="{Binding ElementName=SceneAdd}" StaysOpen="False" AllowsTransparency="True" VerticalOffset="4">
+        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Faint}" BorderThickness="1" CornerRadius="8" Padding="14">
+          <StackPanel Width="230">
+            <TextBlock Text="Dá-lhe um nome" Foreground="{DynamicResource Ink}" FontSize="14" Margin="0,0,0,6"/>
+            <TextBox x:Name="SceneName" MaxLength="24" KeyDown="SceneNameKey" AutomationProperties.Name="Nome da combinação"/>
+            <Button Content="Guardar" Margin="0,10,0,0" HorizontalAlignment="Left" Click="SceneSave"/>
+          </StackPanel>
+        </Border>
+      </Popup>
     </DockPanel>
 
-    <!-- Página principal -->
-    <Grid x:Name="MixPage" Grid.Row="1">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <!-- Mesa de som -->
+    <Grid x:Name="MixPage" Grid.Row="1" Margin="24,4,18,22">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 
-      <Border x:Name="Problem" Background="{DynamicResource Surface}" CornerRadius="14" Margin="32,8,32,4" Padding="18,12" Visibility="Collapsed">
+      <Border x:Name="Problem" Grid.ColumnSpan="4" Background="{DynamicResource Surface}" CornerRadius="8" Margin="0,0,6,14" Padding="18,12" Visibility="Collapsed">
         <DockPanel>
           <Button x:Name="TakeOver" DockPanel.Dock="Right" Content="Mudar para a Régua" Click="TakeOverClick" VerticalAlignment="Center" Margin="18,0,0,0" Background="{DynamicResource SignalDim}" BorderThickness="0"/>
           <TextBlock x:Name="ProblemText" Style="{StaticResource Note}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
 
-      <Grid Grid.Row="1" Margin="32,10,32,8">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource Head}" Text="Volume geral" VerticalAlignment="Center" Margin="0,0,20,0"/>
-        <ui:LineSlider x:Name="General" Grid.Column="1" Height="44" Large="True" Accent="True" Moved="GeneralMoved" AutomationProperties.Name="Volume geral"/>
-        <TextBlock x:Name="GeneralValue" Grid.Column="2" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="62" TextAlignment="Right"/>
-        <Button x:Name="GeneralMute" Grid.Column="3" Style="{StaticResource IconButton}" Margin="10,0,0,0" Click="GeneralMuteClick"><ui:SvgIcon x:Name="GeneralIcon" Kind="som"/></Button>
+      <TextBlock Grid.Row="1" Style="{StaticResource Group}" Text="Aplicações"/>
+      <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Ouvir em"/>
+      <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Microfone"/>
+      <TextBlock Grid.Row="1" Grid.Column="3" Style="{StaticResource Group}" Margin="14,0,0,9" Text="Geral"/>
+
+      <Grid Grid.Row="2">
+        <TextBlock x:Name="NoApps" Style="{StaticResource Note}" MaxWidth="240" HorizontalAlignment="Left" Text="Nenhuma aplicação está a usar som. Assim que uma tocar, aparece aqui."/>
+        <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" SizeChanged="AppSize" ScrollChanged="StripScrolled">
+          <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource AppStrip}" Focusable="False" MouseWheel="StripWheel"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+        </ScrollViewer>
       </Grid>
 
-      <StackPanel Grid.Row="2" Margin="32,12,20,0">
-        <DockPanel Margin="0,0,12,10" LastChildFill="False">
-          <TextBlock Style="{StaticResource Head}" Text="Ouvir em" VerticalAlignment="Center"/>
-          <Button x:Name="SceneAdd" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Content="Guardar esta combinação" Click="SceneAddClick"
-                  ToolTip="Guarda as saídas e os volumes de agora num botão, para voltares a eles com um clique"/>
-          <StackPanel x:Name="SceneList" DockPanel.Dock="Right" Orientation="Horizontal"/>
-          <Popup x:Name="ScenePopup" PlacementTarget="{Binding ElementName=SceneAdd}" StaysOpen="False" AllowsTransparency="True" VerticalOffset="4">
-            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Faint}" BorderThickness="1" CornerRadius="12" Padding="14">
-              <StackPanel Width="230">
-                <TextBlock Text="Dá-lhe um nome" Foreground="{DynamicResource Ink}" FontSize="14" Margin="0,0,0,6"/>
-                <TextBox x:Name="SceneName" MaxLength="24" KeyDown="SceneNameKey" AutomationProperties.Name="Nome da combinação"/>
-                <Button Content="Guardar" Margin="0,10,0,0" HorizontalAlignment="Left" Click="SceneSave"/>
-              </StackPanel>
-            </Border>
-          </Popup>
-        </DockPanel>
-        <ItemsControl x:Name="OutputList" ItemTemplate="{StaticResource OutputCard}" Focusable="False">
-          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-        </ItemsControl>
-      </StackPanel>
+      <ScrollViewer x:Name="OutputScroll" Grid.Row="2" Grid.Column="1" Margin="14,0,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" ScrollChanged="StripScrolled">
+        <ItemsControl x:Name="OutputList" ItemTemplate="{StaticResource OutputStrip}" Focusable="False" MouseWheel="StripWheel"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+      </ScrollViewer>
 
-      <Grid Grid.Row="3" Margin="32,12,32,24">
-        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Head}" Text="Aplicações" Margin="0,0,0,6"/>
-          <TextBlock x:Name="NoApps" DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,6,0,0" Text="Nenhuma aplicação está a usar som. Assim que uma tocar, aparece aqui."/>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0" Padding="0,0,12,0" Focusable="False">
-            <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource AppRow}" Focusable="False"/>
-          </ScrollViewer>
-        </DockPanel>
-        <StackPanel Grid.Column="2">
-          <TextBlock Style="{StaticResource Head}" Text="Microfone" Margin="0,0,0,10"/>
-          <Border Background="{DynamicResource Surface}" CornerRadius="14" Padding="14">
-            <StackPanel>
-              <Button x:Name="MicMute" Click="MicMuteClick" HorizontalContentAlignment="Stretch" Padding="12,10">
-                <DockPanel>
-                  <ui:SvgIcon x:Name="MicIcon" Kind="microfone" Size="22" Margin="0,0,12,0"/>
-                  <StackPanel><TextBlock x:Name="MicText" FontSize="15" FontWeight="SemiBold"/><TextBlock x:Name="MicHint" FontSize="13" Foreground="{DynamicResource Soft}"/></StackPanel>
-                </DockPanel>
-              </Button>
-              <DockPanel Margin="0,8,0,0">
-                <TextBlock x:Name="MicValue" DockPanel.Dock="Right" VerticalAlignment="Center" Width="30" TextAlignment="Right"/>
-                <ui:LineSlider x:Name="Mic" Height="32" Moved="MicMoved" AutomationProperties.Name="Volume do microfone"/>
-              </DockPanel>
-              <DockPanel Margin="-8,4,0,0">
-                <Button x:Name="MicTestButton" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Content="Testar" Click="MicTestClick" ToolTip="Grava 4 segundos e reproduz, para ouvires como soas"/>
-                <Button x:Name="MicPick" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Click="MicPickClick" ToolTip="Escolher outro microfone">
-                  <DockPanel><ui:SvgIcon DockPanel.Dock="Right" Kind="abrir" Size="14" Margin="5,2,0,0"/><TextBlock x:Name="MicName"/></DockPanel>
-                </Button>
-              </DockPanel>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </Grid>
+      <Border Grid.Row="2" Grid.Column="2" Margin="14,0,6,0" Style="{StaticResource Strip}" Width="112">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+          <ui:SvgIcon x:Name="MicIcon" Kind="microfone" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <TextBlock x:Name="MicName" Style="{StaticResource StripName}"/>
+          <StackPanel Grid.Row="1" VerticalAlignment="Center">
+            <Button x:Name="MicPick" Style="{StaticResource Key}" Content="Escolher" Click="MicPickClick" ToolTip="Escolher outro microfone"/>
+            <Button x:Name="MicTestButton" Style="{StaticResource Key}" Margin="0,6,0,0" Content="Testar" Click="MicTestClick" ToolTip="Grava 4 segundos e reproduz, para ouvires como soas"/>
+          </StackPanel>
+          <ui:Fader x:Name="Mic" Grid.Row="2" Moved="MicMoved" AutomationProperties.Name="Volume do microfone"/>
+          <TextBlock x:Name="MicValue" Grid.Row="3" Style="{StaticResource StripValue}"/>
+          <Button x:Name="MicMute" Grid.Row="4" Style="{StaticResource Key}" Height="66" Click="MicMuteClick"><TextBlock x:Name="MicText" FontSize="14" FontWeight="SemiBold"/></Button>
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="2" Grid.Column="3" Margin="14,0,6,0" Style="{StaticResource Strip}" Background="{DynamicResource Press}" Width="124">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="84"/><RowDefinition/><RowDefinition Height="30"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+          <ui:SvgIcon x:Name="GeneralIcon" Kind="som" Size="26" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          <TextBlock Style="{StaticResource StripName}" Text="Volume geral"/>
+          <Button x:Name="NightKey" Grid.Row="1" Style="{StaticResource Key}" Height="56" VerticalAlignment="Center" Click="NightClick" ToolTip="Aproxima os sons baixos dos altos, para não acordares ninguém">
+            <TextBlock Text="Modo noite" TextWrapping="Wrap" TextAlignment="Center"/>
+          </Button>
+          <ui:Fader x:Name="General" Grid.Row="2" Moved="GeneralMoved" AutomationProperties.Name="Volume geral"/>
+          <TextBlock x:Name="GeneralValue" Grid.Row="3" Style="{StaticResource StripValue}" FontSize="22" FontWeight="SemiBold"/>
+          <Button x:Name="GeneralMute" Grid.Row="4" Style="{StaticResource Key}" Height="66" Click="GeneralMuteClick"><TextBlock x:Name="GeneralText" FontSize="14" FontWeight="SemiBold"/></Button>
+        </Grid>
+      </Border>
     </Grid>
 
     <!-- Página de uma saída -->
-    <Grid x:Name="DevicePage" Grid.Row="1" Visibility="Collapsed" Margin="32,6,32,20">
+    <Grid x:Name="DevicePage" Grid.Row="1" Visibility="Collapsed" Margin="24,4,24,20">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <DockPanel LastChildFill="False" Margin="-8,0,0,10">
         <Button Style="{StaticResource IconButton}" Click="BackClick" ToolTip="Voltar" AutomationProperties.Name="Voltar"><ui:SvgIcon Kind="voltar"/></Button>
@@ -170,44 +151,38 @@
                  ToolTip="Escreve aqui para mudar o nome desta saída" AutomationProperties.Name="Nome da saída"/>
         <Button DockPanel.Dock="Right" Content="Esconder esta saída" Style="{StaticResource Plain}" Click="DeviceHide" ToolTip="Podes voltar a mostrá-la nas Definições"/>
       </DockPanel>
-      <Border x:Name="NeedMixer" Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="12" Padding="14,9" Margin="0,0,0,12">
+      <Border x:Name="NeedMixer" Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="8" Padding="14,9" Margin="0,0,0,12">
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="Ligar" Click="NeedMixerClick" VerticalAlignment="Center" Margin="12,0,0,0"/>
           <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="A Régua está em pausa, por isso estes ajustes ainda não se ouvem."/>
         </DockPanel>
       </Border>
-      <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="14" Padding="22,16,22,18">
+      <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="8" Padding="24,18,24,18">
         <StackPanel>
-          <DockPanel LastChildFill="False" Margin="0,0,0,14">
-            <TextBlock Style="{StaticResource Head}" Text="Som" VerticalAlignment="Center"/>
-            <ui:Switch x:Name="EqOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Equalizador ligado" Toggled="EqOnClick" ToolTip="Desliga para comparares com o som original"/>
-          </DockPanel>
           <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel>
-              <DockPanel><TextBlock x:Name="BassText" DockPanel.Dock="Right" Foreground="{DynamicResource Soft}"/><TextBlock Text="Graves"/></DockPanel>
-              <ui:LineSlider x:Name="Bass" Tag="0" Height="34" Minimum="-12" Maximum="12" SmallChange="0.5" LargeChange="3" Centered="True" Accent="True" Moved="ToneMoved" AutomationProperties.Name="Graves"/>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+              <ui:Knob x:Name="Bass" Tag="0" Diameter="82" Label="Graves" Moved="ToneMoved" AutomationProperties.Name="Graves"/>
+              <ui:Knob x:Name="Mid" Tag="1" Diameter="82" Label="Médios" Margin="22,0" Moved="ToneMoved" AutomationProperties.Name="Médios"/>
+              <ui:Knob x:Name="Treble" Tag="2" Diameter="82" Label="Agudos" Moved="ToneMoved" AutomationProperties.Name="Agudos"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-              <DockPanel><TextBlock x:Name="MidText" DockPanel.Dock="Right" Foreground="{DynamicResource Soft}"/><TextBlock Text="Médios e vozes"/></DockPanel>
-              <ui:LineSlider x:Name="Mid" Tag="1" Height="34" Minimum="-12" Maximum="12" SmallChange="0.5" LargeChange="3" Centered="True" Accent="True" Moved="ToneMoved" AutomationProperties.Name="Médios e vozes"/>
-            </StackPanel>
-            <StackPanel Grid.Column="4">
-              <DockPanel><TextBlock x:Name="TrebleText" DockPanel.Dock="Right" Foreground="{DynamicResource Soft}"/><TextBlock Text="Agudos"/></DockPanel>
-              <ui:LineSlider x:Name="Treble" Tag="2" Height="34" Minimum="-12" Maximum="12" SmallChange="0.5" LargeChange="3" Centered="True" Accent="True" Moved="ToneMoved" AutomationProperties.Name="Agudos"/>
+              <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Head}" Text="Equalizador" VerticalAlignment="Center"/>
+                <ui:Switch x:Name="EqOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Ligado" Toggled="EqOnClick" ToolTip="Desliga para comparares com o som sem equalizador" AutomationProperties.Name="Equalizador ligado"/>
+              </DockPanel>
+              <WrapPanel x:Name="PresetStrip" Margin="-11,0,0,0"/>
             </StackPanel>
           </Grid>
-          <WrapPanel x:Name="PresetStrip" Margin="-4,10,0,0"/>
           <DockPanel LastChildFill="False" Margin="0,16,0,0">
             <ui:Switch x:Name="SwapSwitch" Style="{StaticResource Switch}" Content="Trocar esquerda e direita" Toggled="SwapClick"/>
             <Button x:Name="ChTest" Style="{StaticResource Plain}" Foreground="{DynamicResource Signal}" Margin="14,0,0,0" Content="Ouvir teste" Click="ChannelTest" ToolTip="Toca um som à esquerda e depois dois à direita"/>
-            <Button x:Name="AdvancedButton" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Click="AdvancedClick"/>
           </DockPanel>
         </StackPanel>
       </Border>
-      <Grid x:Name="Advanced" Grid.Row="3" Margin="0,12,0,0" Visibility="Collapsed">
+      <Grid Grid.Row="3" Margin="0,12,0,0">
         <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="10,12,10,8">
+      <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="10,12,10,8">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="4,0,4,10">
             <RadioButton x:Name="EqA" Style="{StaticResource Choice}" Content="A" GroupName="ab" Click="EqSlotClick" ToolTip="Primeira afinação"/>
@@ -257,7 +232,7 @@
 
     <!-- Definições -->
     <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
-      <StackPanel Margin="32,6,32,30" MaxWidth="640" HorizontalAlignment="Left">
+      <StackPanel Margin="24,6,24,30" MaxWidth="640" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="-8,0,0,14">
           <Button Style="{StaticResource IconButton}" Click="BackClick" ToolTip="Voltar" AutomationProperties.Name="Voltar"><ui:SvgIcon Kind="voltar"/></Button>
           <TextBlock Style="{StaticResource Head}" Text="Definições" VerticalAlignment="Center" Margin="6,0,0,0"/>
@@ -282,7 +257,7 @@
         </Grid>
 
         <TextBlock Style="{StaticResource Head}" Text="Baixar a música durante chamadas" Margin="0,30,0,4"/>
-        <TextBlock Style="{StaticResource Note}" Text="Na lista das aplicações, abre o menu do Discord e escolhe que as outras baixem quando ele toca. Aqui decides para quanto baixam."/>
+        <TextBlock Style="{StaticResource Note}" Text="Na mesa, carrega na tecla por baixo do nome do Discord e escolhe que as outras baixem quando ele toca. Aqui decides para quanto baixam."/>
         <DockPanel Margin="0,10,0,0" Width="480" HorizontalAlignment="Left">
           <TextBlock x:Name="DuckText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
           <ui:LineSlider x:Name="DuckRuler" Height="30" Moved="DuckMoved" AutomationProperties.Name="Volume das outras aplicações"/>

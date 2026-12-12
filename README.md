@@ -2,7 +2,7 @@
 
 Escolhe onde ouves o som do PC, ajusta-o e controla o volume de cada aplicação. Para Windows 10 e 11.
 
-![Página principal da Régua](docs/principal.png)
+![Mesa de som da Régua, com faders, luzes de nível e potenciómetros](docs/principal.png)
 
 ## Instalar
 
@@ -12,9 +12,9 @@ A aplicação não está assinada, por isso o Windows pode mostrar o aviso do Sm
 
 ## O que faz
 
-- **Escolher a saída com um clique.** Colunas, fones de fio, fones Bluetooth ou monitor. Com "Juntar", o som toca em várias ao mesmo tempo.
-- **Volumes separados.** Volume geral, de cada saída, de cada aplicação e do microfone, todos com botão para silenciar.
-- **Equalizador por saída.** Graves, médios e agudos para o dia a dia. Nas opções avançadas há até 16 bandas, duas afinações para comparar e importação de ficheiros do AutoEq e do Equalizer APO.
+- **Escolher a saída com um clique.** Colunas, fones de fio, fones Bluetooth ou monitor. Com a tecla **+**, o som toca em várias ao mesmo tempo.
+- **Uma mesa de som.** Um fader com luzes de nível para cada aplicação, cada saída, o microfone e o volume geral, todos com tecla para silenciar.
+- **Equalizador por saída.** Potenciómetros de graves, médios e agudos na própria mesa. Em "Ajustar" há até 16 bandas, duas afinações para comparar e importação de ficheiros do AutoEq e do Equalizer APO.
 - **Trocar esquerda e direita**, juntar em mono, acertar o balanço e atrasar uma saída para acertar com outra.
 - **Saída por aplicação.** Por exemplo, o jogo nos fones e a música nas colunas.
 - **Baixar a música durante chamadas**, sozinho, quando a aplicação que escolheres tem som.
@@ -29,7 +29,7 @@ A aplicação não está assinada, por isso o Windows pode mostrar o aviso do Sm
 
 Os atalhos podem ser mudados nas Definições.
 
-![Equalizador com as opções avançadas abertas](docs/equalizador.png)
+![Equalizador de uma saída](docs/equalizador.png)
 
 ## Quem vem do Voicemeeter
 

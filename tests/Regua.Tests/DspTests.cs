@@ -179,7 +179,9 @@ public class ModelTests
         var o = new OutputPrefs { Bass = 6 };
         Assert.Equal(3, Equalizer.ResponseDb(o.Sound()!, 30), 0);      // +6 dB com 3 dB de folga
         Assert.Equal(-3, Equalizer.ResponseDb(o.Sound()!, 5000), 0);
-        o.Eq.On = false;
+        o.Eq.On = false;                                               // os potenciómetros contam sempre
+        Assert.Equal(3, Equalizer.ResponseDb(o.Sound()!, 30), 0);
+        o.Bass = 0;
         Assert.Null(o.Sound());
     }
 

@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Regua.Audio;
+using Regua.Model;
 
 namespace Regua.Ui;
 
@@ -58,7 +59,23 @@ public sealed class OutputRow : Row
     public string Id { get; }
     public OutputRow(string id) => Id = id;
 
-    public bool On { get => _on; private set => Set(ref _on, value); }
+    public bool On { get => _on; private set { if (Set(ref _on, value)) Raise(nameof(JoinIcon)); } }
+    double _bass, _mid, _treble;
+    bool _swap;
+    public double Bass { get => _bass; private set => Set(ref _bass, value); }
+    public double Mid { get => _mid; private set => Set(ref _mid, value); }
+    public double Treble { get => _treble; private set => Set(ref _treble, value); }
+    public bool Swap { get => _swap; private set { if (Set(ref _swap, value)) { Raise(nameof(SwapTip)); Raise(nameof(SwapName)); } } }
+    public string BassName => $"Graves de {Name}";
+    public string MidName => $"Médios de {Name}";
+    public string TrebleName => $"Agudos de {Name}";
+    public string SwapTip => _swap ? "Esquerda e direita trocadas. Clica para voltar ao normal." : "Trocar esquerda e direita";
+    public string SwapName => $"{(_swap ? "Destrocar" : "Trocar")} esquerda e direita em {Name}";
+    public void Tone(OutputPrefs p) { Bass = p.Bass; Mid = p.Mid; Treble = p.Treble; Swap = p.Swap; }
+
+    string _pick = "Ouvir";
+    public string PickText { get => _pick; private set => Set(ref _pick, value); }
+    public string JoinIcon => On ? "menos" : "juntar";
     public string DeviceIcon { get => _icon; private set => Set(ref _icon, value); }
     /// <summary>"Juntar" toca também aqui; "Tirar" deixa de tocar aqui. Vazio quando não faz sentido.</summary>
     public string JoinText { get => _join; private set { if (Set(ref _join, value)) foreach (var n in new[] { nameof(CanJoin), nameof(JoinTip), nameof(JoinName) }) Raise(n); } }
@@ -71,7 +88,8 @@ public sealed class OutputRow : Row
     {
         DeviceIcon = o.Kind switch { DeviceKind.Headphones => "fones", DeviceKind.Display => "monitor", DeviceKind.Digital => "saida", _ => "coluna" };
         Name = o.Name; On = o.On; Mute = o.Mute; Quiet = o.Mute || !o.On;
-        Raise(nameof(PickName));
+        foreach (var n in new[] { nameof(PickName), nameof(BassName), nameof(MidName), nameof(TrebleName), nameof(SwapName) }) Raise(n);
+        PickText = o.Problem != null ? "Sem som" : o.On ? "A tocar" : "Ouvir";
         SetVolume(o.Volume, now);
         Sub = o.Problem ?? (!o.On ? "Clica para ouvir aqui" : o.Mute ? "Sem som" : "A tocar aqui");
         JoinText = !s.MixerOn ? "" : !o.On ? "Juntar" : s.Outputs.Count(x => x.On) > 1 ? "Tirar" : "";

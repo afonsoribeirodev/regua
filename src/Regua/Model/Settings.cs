@@ -58,11 +58,13 @@ public sealed class OutputPrefs
     public double Mid { get; set; }
     public double Treble { get; set; }
 
-    /// <summary>A curva avançada mais os três botões simples, ou nada se estiver desligado.</summary>
+    public void SetTone(string which, double v) { if (which == "0") Bass = v; else if (which == "1") Mid = v; else Treble = v; }
+
+    /// <summary>O equalizador, se estiver ligado, mais os três potenciómetros, que contam sempre.</summary>
     public EqCurve? Sound()
     {
-        if (!Eq.On) return null;
-        var c = Eq.Active.Clone();
+        if (!Eq.On && Bass == 0 && Mid == 0 && Treble == 0) return null;
+        var c = Eq.On ? Eq.Active.Clone() : new EqCurve();
         if (Bass != 0) c.Bands.Add(new EqBand { Type = FilterType.LowShelf, Freq = 130, Gain = Bass, Q = 0.71 });
         if (Mid != 0) c.Bands.Add(new EqBand { Freq = 1200, Gain = Mid, Q = 0.6 });
         if (Treble != 0) c.Bands.Add(new EqBand { Type = FilterType.HighShelf, Freq = 5500, Gain = Treble, Q = 0.71 });
@@ -88,7 +90,6 @@ public sealed class Settings
 {
     /// <summary>A Régua trata do som sempre que possa; só a pessoa desliga isto.</summary>
     public bool MixerOn { get; set; } = true;
-    public bool Advanced { get; set; }
     public string? EntryId { get; set; }
     public string? PreviousDefaultId { get; set; }
     public bool Leveling { get; set; }
