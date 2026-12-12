@@ -15,7 +15,7 @@ public enum DeviceKind { Speakers, Headphones, Digital, Display, Microphone }
 
 public sealed record OutputInfo(string Id, string Name, DeviceKind Kind, bool On, float Volume, bool Mute, string? Problem);
 public sealed record MicInfo(string Id, string Name);
-public sealed record AppInfo(string Key, string Name, string? Path, float Volume, bool Mute, string? OutputId, bool Priority, bool Playing);
+public sealed record AppInfo(string Key, string Name, string? Path, float Volume, bool Mute, string? OutputId, bool Priority, bool Playing, bool Open = true, bool Pinned = false);
 
 /// <summary>Fotografia do estado do som, refeita várias vezes por segundo para a janela mostrar.</summary>
 public sealed record Snapshot(
@@ -166,12 +166,14 @@ public sealed class Hub : IDisposable
         bool ducked;
         lock (_s) { ducked = _s.Ducked.ContainsKey(key); if (ducked) _s.Ducked[key] = v; }
         foreach (var s in _sessions.Where(x => x.Key == key)) Try(() => s.Control.SimpleAudioVolume.Volume = ducked ? v * _duck : v);
+        Keep(key, p => p.Volume = v, p => p.SoundChanged = true);
         PatchApp(key, a => a with { Volume = v });
     });
 
     public void SetAppMute(string key, bool m) => Post(() =>
     {
         foreach (var s in _sessions.Where(x => x.Key == key)) Try(() => s.Control.SimpleAudioVolume.Mute = m);
+        Keep(key, p => p.Mute = m, p => p.SoundChanged = true);
         PatchApp(key, a => a with { Mute = m });
     });
 
@@ -179,6 +181,7 @@ public sealed class Hub : IDisposable
     {
         foreach (uint pid in _sessions.Where(x => x.Key == key).Select(x => x.Pid).Distinct()) Policy.SetAppOutput(pid, deviceId);
         _routes[key] = deviceId;
+        Keep(key, p => p.OutputId = deviceId, p => p.OutputChanged = true);
         PatchApp(key, a => a with { OutputId = deviceId });
         _sessionsDirty = true;
     });
@@ -189,6 +192,26 @@ public sealed class Hub : IDisposable
         PatchApp(key, a => a with { Priority = on });
         Touch();
     });
+
+    /// <summary>Guarda na aplicação fixa e, se ela estiver fechada, deixa a mudança à espera de que abra.</summary>
+    void Keep(string key, Action<PinnedApp> set, Action<PinnedApp> later)
+    {
+        lock (_s)
+        {
+            if (_s.Apps.FirstOrDefault(a => a.Key == key) is not { } p) return;
+            set(p);
+            if (_sessions.All(s => s.Key != key)) later(p);
+        }
+        Touch();
+    }
+
+    /// <summary>Muda que aplicações estão na mesa.</summary>
+    public void EditApps(Action<Settings> change)
+    {
+        lock (_s) change(_s);
+        Touch();
+        Post(() => _sessionsDirty = true);
+    }
 
     void PatchApp(string key, Func<AppInfo, AppInfo> f)
     {
@@ -249,7 +272,7 @@ public sealed class Hub : IDisposable
             Guard(ReadVolumes);
             Guard(WatchDefault);
             if (now >= takeAt) { takeAt = now + 1500; Guard(TakeSound); }
-            bool needApps; lock (_s) needApps = Visible || _s.PriorityApps.Count > 0;
+            bool needApps; lock (_s) needApps = Visible || _s.PriorityApps.Count > 0 || _s.Apps.Any(a => a.SoundChanged || a.OutputChanged);
             if (needApps && (now >= sessionsAt || _sessionsDirty)) { Guard(RefreshSessions); sessionsAt = now + 1200; }
             Guard(Publish);
             long save = Interlocked.Read(ref _saveAt);
@@ -559,8 +582,38 @@ public sealed class Hub : IDisposable
             });
         foreach (var s in _sessions) s.Control.Dispose();
         _sessions = list;
+        lock (_s)
+        {
+            foreach (var p in _s.Apps) apps[p.Key] = Pinned(p, apps.GetValueOrDefault(p.Key));
+            foreach (var key in _s.HiddenApps.Keys) apps.Remove(key);
+        }
         _apps = apps.Values.OrderBy(a => a.Key == "sistema").ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         foreach (var k in _levels.Keys.Where(k => k.StartsWith(AppPrefix) && !apps.ContainsKey(k[AppPrefix.Length..])).ToList()) _levels.TryRemove(k, out _);
+    }
+
+    /// <summary>Junta o que está guardado de uma aplicação fixa ao que ela tem agora, se estiver aberta.</summary>
+    AppInfo Pinned(PinnedApp p, AppInfo? now)
+    {
+        bool first = _s.PriorityApps.Contains(p.Key);
+        if (now == null) return new AppInfo(p.Key, p.Name, p.Icon, p.Volume, p.Mute, p.OutputId, first, false, Open: false, Pinned: true);
+        var mine = _sessions.Where(s => s.Key == p.Key).ToList();
+        if (p.SoundChanged)
+        {
+            if (_s.Ducked.ContainsKey(p.Key)) _s.Ducked[p.Key] = p.Volume;
+            float v = _s.Ducked.ContainsKey(p.Key) ? p.Volume * _duck : p.Volume;
+            foreach (var s in mine) Try(() => { s.Control.SimpleAudioVolume.Volume = v; s.Control.SimpleAudioVolume.Mute = p.Mute; });
+            now = now with { Volume = p.Volume, Mute = p.Mute };
+            p.SoundChanged = false;
+        }
+        if (p.OutputChanged)
+        {
+            p.OutputChanged = false;
+            foreach (uint pid in mine.Select(s => s.Pid).Distinct()) Try(() => Policy.SetAppOutput(pid, p.OutputId));
+            _routes[p.Key] = p.OutputId;
+            now = now with { OutputId = p.OutputId };
+        }
+        (p.Volume, p.Mute, p.OutputId) = (now.Volume, now.Mute, now.OutputId);
+        return now with { Name = p.Name, Path = p.Icon ?? now.Path, Pinned = true };
     }
 
     bool AddSession(AudioSessionControl c, List<Sess> list, Dictionary<string, AppInfo> apps)
@@ -572,10 +625,10 @@ public sealed class Hub : IDisposable
         if (pid == 0 || c.IsSystemSoundsSession) { key = "sistema"; name = "Windows"; }
         else
         {
-            path = Native.ProcessPath(pid);
+            path = Native.AppPath(pid);
             if (path == null) return false;
             if (System.IO.Path.GetFileName(path).StartsWith("voicemeeter", StringComparison.OrdinalIgnoreCase)) return false;
-            key = path.ToLowerInvariant();
+            key = AppKey.Of(path);
             if (!_appNames.TryGetValue(key, out var n)) _appNames[key] = n = (Native.ProductName(path), path);
             name = n.Name;
         }

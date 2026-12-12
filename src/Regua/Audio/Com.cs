@@ -114,6 +114,36 @@ static class Native
         finally { CloseHandle(h); }
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct ProcessEntry
+    {
+        public int Size, Usage; public uint Pid; public IntPtr Heap; public uint Module; public int Threads; public uint Parent; public int Priority, Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string File;
+    }
+    [DllImport("kernel32.dll")] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr h, ref ProcessEntry e);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr h, ref ProcessEntry e);
+
+    /// <summary>Muitas aplicações tocam por um Edge embutido; devolve a que o abriu.</summary>
+    public static string? AppPath(uint pid)
+    {
+        string? path = ProcessPath(pid);
+        if (path == null || !IsWebView(path)) return path;
+        var parents = new System.Collections.Generic.Dictionary<uint, uint>();
+        IntPtr h = CreateToolhelp32Snapshot(2, 0);
+        if (h == new IntPtr(-1)) return path;
+        try
+        {
+            var e = new ProcessEntry { Size = Marshal.SizeOf<ProcessEntry>() };
+            for (bool ok = Process32FirstW(h, ref e); ok; ok = Process32NextW(h, ref e)) parents[e.Pid] = e.Parent;
+        }
+        finally { CloseHandle(h); }
+        for (int i = 0; i < 5 && parents.TryGetValue(pid, out pid); i++)
+            if (ProcessPath(pid) is { } p && !IsWebView(p)) return p;
+        return path;
+    }
+    static bool IsWebView(string path) => path.EndsWith("\\msedgewebview2.exe", StringComparison.OrdinalIgnoreCase);
+
     public static string ProductName(string path)
     {
         try

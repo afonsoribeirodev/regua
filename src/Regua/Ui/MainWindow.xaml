@@ -12,6 +12,18 @@
 
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="Show"/>
+    <Style x:Key="AppImage" TargetType="Image">
+      <Style.Triggers><DataTrigger Binding="{Binding Open}" Value="False"><Setter Property="Opacity" Value="0.45"/></DataTrigger></Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="AppChoice">
+      <ToggleButton Style="{StaticResource Pick}" Width="232" Margin="0,0,8,8" IsChecked="{Binding On, Mode=OneWay}" Checked="ChoiceChanged" Unchecked="ChoiceChanged" AutomationProperties.Name="{Binding Name}">
+        <DockPanel>
+          <Image Source="{Binding Icon}" Width="26" Height="26" Margin="0,0,11,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" VerticalAlignment="Center"/>
+        </DockPanel>
+      </ToggleButton>
+    </DataTemplate>
 
     <DataTemplate x:Key="OutputStrip">
       <Border Style="{StaticResource Strip}" Width="{DynamicResource OutputWidth}">
@@ -47,8 +59,8 @@
       <Border Style="{StaticResource Strip}" Width="{DynamicResource AppWidth}">
         <Grid>
           <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="74"/><RowDefinition/><RowDefinition Height="28"/><RowDefinition Height="61"/></Grid.RowDefinitions>
-          <Image Source="{Binding Icon}" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-1,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Name}"/>
+          <Image Style="{StaticResource AppImage}" Source="{Binding Icon}" ToolTip="{Binding Tip}" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-1,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Style="{StaticResource StripName}" Text="{Binding Name}" ToolTip="{Binding Tip}"/>
           <Button Grid.Row="1" Style="{StaticResource Key}" Height="56" VerticalAlignment="Center" Click="AppMenu" ToolTip="Escolher onde se ouve esta aplicação" AutomationProperties.Name="{Binding RouteName}">
             <TextBlock Text="{Binding Route}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12.5" MaxHeight="50"/>
           </Button>
@@ -100,13 +112,16 @@
       <Grid Grid.Row="1" HorizontalAlignment="Center">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBlock Style="{StaticResource Group}" Text="Aplicações"/>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Style="{StaticResource Group}" Text="Aplicações"/>
+        <Button Style="{StaticResource IconButton}" Width="26" Height="26" Margin="4,-2,0,0" VerticalAlignment="Top" Click="AppsClick" ToolTip="Escolher as aplicações da mesa" AutomationProperties.Name="Escolher aplicações"><ui:SvgIcon Kind="juntar" Size="17"/></Button>
+      </StackPanel>
       <TextBlock Grid.Column="1" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Ouvir em"/>
       <TextBlock Grid.Column="2" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Microfone"/>
       <TextBlock Grid.Column="3" Style="{StaticResource Group}" Margin="12,0,0,7" Text="Geral"/>
 
       <Grid Grid.Row="1">
-        <TextBlock x:Name="NoApps" Style="{StaticResource Note}" Width="145" HorizontalAlignment="Left" Text="Nenhuma aplicação está a usar som. Assim que uma tocar, aparece aqui."/>
+        <TextBlock x:Name="NoApps" Style="{StaticResource Note}" Width="145" HorizontalAlignment="Left" Text="Carrega em + para pores aqui as tuas aplicações. As outras aparecem sozinhas quando tocam."/>
         <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" ScrollChanged="StripScrolled">
           <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource AppStrip}" Focusable="False" MouseWheel="StripWheel"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
         </ScrollViewer>
@@ -234,6 +249,23 @@
       </Grid>
       </Grid>
     </Grid>
+
+    <!-- Escolher aplicações -->
+    <DockPanel x:Name="AppsPage" Grid.Row="1" Visibility="Collapsed" Margin="24,4,16,16">
+      <DockPanel DockPanel.Dock="Top" Margin="-8,0,8,0" LastChildFill="False">
+        <Button Style="{StaticResource IconButton}" Click="BackClick" ToolTip="Voltar" AutomationProperties.Name="Voltar"><ui:SvgIcon Kind="voltar"/></Button>
+        <TextBlock Style="{StaticResource Head}" Text="Aplicações na mesa" VerticalAlignment="Center" Margin="6,0,0,0"/>
+        <TextBox x:Name="AppSearch" DockPanel.Dock="Right" Width="240" TextChanged="AppSearchChanged" AutomationProperties.Name="Procurar aplicação"/>
+        <TextBlock DockPanel.Dock="Right" Text="Procurar" Foreground="{DynamicResource Soft}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+      </DockPanel>
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,8,0,14" Text="As que marcares ficam sempre na mesa, mesmo fechadas. As outras aparecem sozinhas quando tocam."/>
+      <TextBlock x:Name="AppsNote" DockPanel.Dock="Top" Style="{StaticResource Note}" Text="A procurar as aplicações instaladas."/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl x:Name="ChoiceList" ItemTemplate="{StaticResource AppChoice}" Focusable="False">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
 
     <!-- Definições -->
     <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">

@@ -54,6 +54,20 @@ public class UiTests
         Assert.Equal(ok, Regua.Model.Updater.Parse(json, Version.Parse(now)) != null);
     }
 
+    [Theory]
+    [InlineData(@"C:\Program Files\WindowsApps\SpotifyAB.SpotifyMusic_1.313.2972.0_x64__zpdnekdrzrea0\Spotify.exe", "spotifyab.spotifymusic")]
+    [InlineData(@"C:\Users\x\AppData\Local\Discord\app-1.0.9200\Discord.exe", "discord.exe")]
+    [InlineData(@"C:\Program Files (x86)\Steam\bin\cef\cef.win7x64\steamwebhelper.exe", "steam.exe")]
+    public void A_aplicacao_reconhece_se_em_qualquer_versao(string path, string key) => Assert.Equal(key, Regua.Model.AppKey.Of(path));
+
+    [Fact]
+    public void Definicoes_antigas_passam_para_o_nome_novo()
+    {
+        var s = Regua.Model.Settings.Parse("""{"PriorityApps":["c:\\users\\x\\discord\\app-1.0.1\\discord.exe","vlc.exe"],"Ducked":{"c:\\a\\vlc.exe":0.5}}""");
+        Assert.Equal(new[] { "discord.exe", "vlc.exe" }, s.PriorityApps);
+        Assert.Equal(0.5f, s.Ducked["vlc.exe"]);
+    }
+
     static void Wheel(Slide s, int delta) =>
         s.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = Mouse.MouseWheelEvent });
 

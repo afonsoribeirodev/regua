@@ -54,6 +54,19 @@ sealed class Shell : IDisposable
             if (_hub.Read(x => x.AutoUpdate)) await Updates.Check();
         };
         u.Start();
+        if (!_hub.Read(x => x.AppsChosen)) ChooseFirstApps();
+    }
+
+    /// <summary>Na primeira vez, põe na mesa as aplicações instaladas que costumam ter som.</summary>
+    async void ChooseFirstApps()
+    {
+        try
+        {
+            var all = await Catalog.Background(Catalog.Load);
+            var pick = AppKey.Suggest(all.Select(a => a.Key).ToHashSet()).Select(k => all.First(a => a.Key == k)).ToList();
+            _hub.EditApps(x => { foreach (var a in pick) x.Pin(a.Key, a.Name, a.Icon); x.AppsChosen = true; });
+        }
+        catch (Exception e) { Log.Write("Aplicações instaladas: " + e.Message); }
     }
 
     /// <summary>Instala já a versão nova; a portátil abre a página de onde se descarrega.</summary>

@@ -101,8 +101,13 @@ public sealed class AppRow : Row
     static readonly Dictionary<string, ImageSource> Icons = new();
     public string Key { get; }
     public ImageSource Icon { get; }
+    public string? Path { get; private set; }
     public string? OutputId { get; private set; }
     public bool Priority { get; private set; }
+    public bool Pinned { get; private set; }
+    bool _open = true;
+    public bool Open { get => _open; private set { if (Set(ref _open, value)) Raise(nameof(Tip)); } }
+    public string Tip => _open ? Name : $"{Name} não está a usar som. O que mudares aqui fica guardado para quando abrir.";
     string _route = "Igual ao resto";
     public string Route { get => _route; private set { if (Set(ref _route, value)) Raise(nameof(RouteName)); } }
     public string RouteName => $"Onde se ouve {Name}: {Route}";
@@ -116,11 +121,12 @@ public sealed class AppRow : Row
 
     public void Update(AppInfo a, Snapshot s, long now)
     {
-        Name = a.Name; Mute = a.Mute; Quiet = a.Mute; OutputId = a.OutputId; Priority = a.Priority;
+        Path = a.Path;
+        Name = a.Name; Mute = a.Mute; Open = a.Open; Pinned = a.Pinned; Quiet = a.Mute || !a.Open; OutputId = a.OutputId; Priority = a.Priority;
         SetVolume(a.Volume, now);
         string? to = a.OutputId == null || a.OutputId == s.EntryId ? null : s.Outputs.FirstOrDefault(o => o.Id == a.OutputId)?.Name;
         Route = to != null ? "Só em " + to : "Igual ao resto";
     }
 
-    static ImageSource LoadIcon(string? path) => (path == null ? null : AppIcon.Load(path)) ?? SvgIcon.Image("windows", "Soft");
+    internal static ImageSource LoadIcon(string? path) => (path == null ? null : AppIcon.Load(path)) ?? SvgIcon.Image("windows", "Soft");
 }

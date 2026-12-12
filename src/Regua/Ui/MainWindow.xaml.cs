@@ -239,6 +239,9 @@ public partial class MainWindow : Window
             items.Add(new Separator { Style = (Style)FindResource("MenuLine") });
         }
         items.Add(Item("Baixar as outras quando esta toca", row.Priority, () => _hub.SetAppPriority(row.Key, !row.Priority)));
+        items.Add(new Separator { Style = (Style)FindResource("MenuLine") });
+        if (!row.Pinned && row.Key != "sistema") items.Add(Item("Manter sempre na mesa", false, () => _hub.EditApps(x => x.Pin(row.Key, row.Name, row.Path))));
+        items.Add(Item("Tirar da mesa", false, () => _hub.EditApps(x => { x.Apps.RemoveAll(a => a.Key == row.Key); x.HiddenApps[row.Key] = row.Name; })));
         OpenMenu((FrameworkElement)s, items);
     }
 
@@ -321,7 +324,7 @@ public partial class MainWindow : Window
 
     void Show(UIElement page)
     {
-        foreach (var p in new UIElement[] { MixPage, DevicePage, SettingsPage }) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var p in new UIElement[] { MixPage, DevicePage, SettingsPage, AppsPage }) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (page != DevicePage && _spectrum != null) { _spectrum.Active = false; _spectrum = null; }
     }
 
@@ -551,6 +554,71 @@ public partial class MainWindow : Window
     }
     void BalanceMoved(Slide r, double v) { EditDevice(d => d.Balance = v); ShowBalance(); }
     void DelayMoved(Slide r, double v) { EditDevice(d => d.DelayMs = Math.Round(v)); ShowBalance(); }
+
+    // ---------------------------------------------------------------- escolher aplicações
+
+    List<AppChoice> _choices = new();
+
+    async void AppsClick(object s, RoutedEventArgs e)
+    {
+        AppSearch.Text = "";
+        ChoiceList.ItemsSource = null;
+        AppsNote.Text = "A procurar as aplicações instaladas.";
+        AppsNote.Visibility = Visibility.Visible;
+        Show(AppsPage);
+        AppSearch.Focus();
+
+        var installed = new List<CatalogApp>();
+        try { installed = await Catalog.Background(Catalog.Load); }
+        catch (Exception x) { Log.Write("Aplicações instaladas: " + x.Message); }
+
+        // Às instaladas junta as que estão na mesa ou foram tiradas de lá, para ser sempre possível voltar atrás.
+        var (pinned, hidden) = _hub.Read(x => (x.Apps.ToDictionary(a => a.Key), x.HiddenApps.ToList()));
+        var all = installed.ToDictionary(a => a.Key, a => (a.Name, (string?)a.Icon));
+        foreach (var p in pinned.Values) all.TryAdd(p.Key, (p.Name, p.Icon));
+        foreach (var a in _snap?.Apps ?? Array.Empty<AppInfo>()) all.TryAdd(a.Key, (a.Name, a.Path));
+        foreach (var (key, name) in hidden) all.TryAdd(key, (name, null));
+
+        _choices = all.Where(a => a.Key != "sistema" || hidden.Any(h => h.Key == a.Key))
+            .Select(a => new AppChoice { Key = a.Key, Name = a.Value.Item1, IconPath = a.Value.Item2, On = pinned.ContainsKey(a.Key) })
+            .OrderByDescending(c => c.On).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        FilterChoices();
+
+        var list = _choices;
+        await Catalog.Background(() =>
+        {
+            foreach (var c in list)
+            {
+                var icon = AppRow.LoadIcon(c.IconPath);
+                Dispatcher.BeginInvoke(() => c.Icon = icon, DispatcherPriority.Background);
+            }
+            return 0;
+        });
+    }
+
+    void AppSearchChanged(object s, TextChangedEventArgs e) => FilterChoices();
+    void FilterChoices()
+    {
+        if (_choices.Count == 0) return;
+        string q = AppSearch.Text.Trim();
+        var hits = _choices.Where(c => CultureInfo.CurrentCulture.CompareInfo.IndexOf(c.Name, q, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0).ToList();
+        ChoiceList.ItemsSource = hits;
+        AppsNote.Text = "Não encontrei nenhuma com esse nome. Se a abrires e puseres a tocar, ela aparece na mesa.";
+        AppsNote.Visibility = hits.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void ChoiceChanged(object s, RoutedEventArgs e)
+    {
+        var c = Row<AppChoice>(s);
+        bool on = ((ToggleButton)s).IsChecked == true;
+        if (c.On == on) return;     // foi a própria lista a desenhar-se
+        c.On = on;
+        _hub.EditApps(x =>
+        {
+            if (!on) { x.Apps.RemoveAll(a => a.Key == c.Key); return; }
+            if (c.Key == "sistema") x.HiddenApps.Remove(c.Key); else x.Pin(c.Key, c.Name, c.IconPath);
+        });
+    }
 
     // ---------------------------------------------------------------- definições
 

@@ -97,6 +97,12 @@ public sealed class Settings
     public bool SeenTrayTip { get; set; }
     public int DuckPercent { get; set; } = 35;
     public List<string> PriorityApps { get; set; } = new();
+    /// <summary>Aplicações sempre na mesa.</summary>
+    public List<PinnedApp> Apps { get; set; } = new();
+    /// <summary>Aplicações que a pessoa tirou da mesa, com o nome.</summary>
+    public Dictionary<string, string> HiddenApps { get; set; } = new();
+    /// <summary>As primeiras aplicações já foram postas na mesa.</summary>
+    public bool AppsChosen { get; set; }
 
     /// <summary>Volumes originais das aplicações baixadas, para os repor se a app fechar a meio.</summary>
     public Dictionary<string, float> Ducked { get; set; } = new();
@@ -154,7 +160,21 @@ public sealed class Settings
         }
     }
 
-    public static Settings Parse(string json) => JsonSerializer.Deserialize<Settings>(json, Json) ?? new Settings();
+    public static Settings Parse(string json)
+    {
+        var s = JsonSerializer.Deserialize<Settings>(json, Json) ?? new Settings();
+        // Até à 1.2 as aplicações eram guardadas pelo caminho completo.
+        static string Key(string k) => k.Contains('\\') ? AppKey.Of(k) : k;
+        s.PriorityApps = s.PriorityApps.Select(Key).Distinct().ToList();
+        s.Ducked = s.Ducked.GroupBy(d => Key(d.Key)).ToDictionary(g => g.Key, g => g.First().Value);
+        return s;
+    }
+
+    public void Pin(string key, string name, string? icon)
+    {
+        HiddenApps.Remove(key);
+        if (Apps.All(a => a.Key != key)) Apps.Add(new PinnedApp { Key = key, Name = name, Icon = icon });
+    }
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
     public static void SaveText(string json)
