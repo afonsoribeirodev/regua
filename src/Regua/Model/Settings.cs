@@ -101,7 +101,11 @@ public sealed class Settings
     public List<PinnedApp> Apps { get; set; } = new();
     /// <summary>Aplicações que a pessoa tirou da mesa, com o nome.</summary>
     public Dictionary<string, string> HiddenApps { get; set; } = new();
+    /// <summary>O programa das luzes da MSI já foi escondido uma vez; se a pessoa o mostrar, fica.</summary>
+    public bool LightsHidden { get; set; }
     /// <summary>As primeiras aplicações já foram postas na mesa.</summary>
+    /// <summary>Deixar os telemóveis emparelhados ligarem-se ao PC quando quiserem.</summary>
+    public bool PhoneAccept { get; set; }
     public bool AppsChosen { get; set; }
 
     /// <summary>Volumes originais das aplicações baixadas, para os repor se a app fechar a meio.</summary>
@@ -119,7 +123,7 @@ public sealed class Settings
     public OutputPrefs Output(string id, string name)
     {
         var p = Outputs.FirstOrDefault(o => o.Id == id);
-        if (p == null) Outputs.Add(p = new OutputPrefs { Id = id });
+        if (p == null) Outputs.Add(p = new OutputPrefs { Id = id, Hidden = Outputs.Any(o => o.Name == name && o.Hidden) });
         p.Name = name;
         return p;
     }
@@ -168,6 +172,21 @@ public sealed class Settings
         s.PriorityApps = s.PriorityApps.Select(Key).Distinct().ToList();
         s.Ducked = s.Ducked.GroupBy(d => Key(d.Key)).ToDictionary(g => g.Key, g => g.First().Value);
         return s;
+    }
+
+    /// <summary>
+    /// Esconde ou volta a mostrar uma saída. Vale para todas as que têm o mesmo nome, porque
+    /// o Windows pode dar outra identidade ao mesmo aparelho quando ele se volta a ligar.
+    /// </summary>
+    public void HideOutput(string name, bool hide)
+    {
+        foreach (var o in Outputs.Where(o => o.Name == name)) { o.Hidden = hide; if (hide) o.Enabled = false; }
+    }
+
+    public void HideApp(string key, string name)
+    {
+        Apps.RemoveAll(a => a.Key == key);
+        HiddenApps[key] = name;
     }
 
     public void Pin(string key, string name, string? icon)

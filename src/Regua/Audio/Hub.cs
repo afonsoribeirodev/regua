@@ -30,7 +30,11 @@ public sealed record Snapshot(
 /// </summary>
 public sealed class Hub : IDisposable
 {
-    public const string GeneralKey = "geral", MicKey = "mic", AppPrefix = "app:";
+    public const string GeneralKey = "geral", MicKey = "mic", AppPrefix = "app:", PhonePrefix = "telemovel:";
+
+    /// <summary>O Windows chama "Microfone (Nome A2DP SNK)" ao som que chega de um telemóvel.</summary>
+    public static string? PhoneName(string? session) =>
+        session != null && session.EndsWith(" A2DP SNK)") && session.IndexOf('(') is >= 0 and var i ? session[(i + 1)..^" A2DP SNK)".Length] : null;
 
     sealed class Dev
     {
@@ -204,6 +208,10 @@ public sealed class Hub : IDisposable
         }
         Touch();
     }
+
+    volatile HashSet<string> _phonesOn = new();
+    /// <summary>Telemóveis ligados agora, pelo nome.</summary>
+    public void SetPhones(IEnumerable<string> names) { _phonesOn = names.ToHashSet(); Post(() => _sessionsDirty = true); }
 
     /// <summary>Muda que aplicações estão na mesa.</summary>
     public void EditApps(Action<Settings> change)
@@ -462,7 +470,7 @@ public sealed class Hub : IDisposable
             var there = _outs.Where(d => !d.Virtual && d.Id != entry).ToList();
             if (!there.Any(d => Prefs(d.Id)!.Enabled))
             {
-                var first = there.FirstOrDefault(d => d.Id == before) ?? there.FirstOrDefault(d => Prefs(d.Id)?.Hidden != true);
+                var first = there.FirstOrDefault(d => d.Id == before && Prefs(d.Id)?.Hidden != true) ?? there.FirstOrDefault(d => Prefs(d.Id)?.Hidden != true);
                 if (first != null) Prefs(first.Id)!.Enabled = true;
             }
         }
@@ -556,7 +564,8 @@ public sealed class Hub : IDisposable
             lock (_s) _s.MixerOn = false;
             return;
         }
-        SoloNow(now);
+        bool ignore; lock (_s) ignore = Prefs(now)?.Hidden == true;
+        if (!ignore) SoloNow(now);
         MakeDefault(_s.EntryId!);
     }
 
@@ -585,6 +594,12 @@ public sealed class Hub : IDisposable
         lock (_s)
         {
             foreach (var p in _s.Apps) apps[p.Key] = Pinned(p, apps.GetValueOrDefault(p.Key));
+            if (!_s.LightsHidden && apps.TryGetValue(AppKey.Lights, out var lights))
+            {
+                _s.LightsHidden = true;
+                if (!lights.Pinned) _s.HideApp(lights.Key, lights.Name);
+                Touch();
+            }
             foreach (var key in _s.HiddenApps.Keys) apps.Remove(key);
         }
         _apps = apps.Values.OrderBy(a => a.Key == "sistema").ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -623,6 +638,13 @@ public sealed class Hub : IDisposable
         if (pid == Environment.ProcessId) return false;
         string key; string name; string? path = null;
         if (pid == 0 || c.IsSystemSoundsSession) { key = "sistema"; name = "Windows"; }
+        else if (PhoneName(c.DisplayName) is { } phone)
+        {
+            // O Windows guarda a sessão depois de o telemóvel se desligar.
+            if (!_phonesOn.Contains(phone) && c.State != AudioSessionState.AudioSessionStateActive) return false;
+            key = PhonePrefix + phone; name = phone; path = "svg:telemovel";
+            _routes[key] = null;   // toca sempre onde tocam as outras
+        }
         else
         {
             path = Native.AppPath(pid);

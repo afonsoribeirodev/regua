@@ -42,6 +42,8 @@ public partial class MainWindow : Window
         Graph.Commit = a => _hub.Edit(_ => a());
         Graph.SelectionChanged += ShowBand;
         Graph.Edited += () => { ShowBand(); ShowPresets(); };
+        _shell.Phones.Changed += ShowPhones;
+        ShowPhones();
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => Tick(), Dispatcher);
         IsVisibleChanged += (_, _) => Activity();
         StateChanged += (_, _) => { Activity(); Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : default; };
@@ -226,11 +228,50 @@ public partial class MainWindow : Window
     void AppMoved(Slide r, double v) { var row = Row<AppRow>(r); row.Hold(v); _hub.SetAppVolume(row.Key, (float)v); }
     void AppMute(object s, RoutedEventArgs e) { var row = Row<AppRow>(s); _hub.SetAppMute(row.Key, !row.Mute); }
 
+    // ---------------------------------------------------------------- telemóvel
+
+    void ShowPhones()
+    {
+        var all = _shell.Phones.List;
+        var on = all.FirstOrDefault(p => p.State == PhoneState.On);
+        PhoneText.Text = on != null ? on.Name : all.Any(p => p.State == PhoneState.Connecting) ? "A ligar" : "Telemóvel";
+        Light(PhoneButton, on != null ? "Signal" : null);
+    }
+
+    void PhoneClick(object s, RoutedEventArgs e)
+    {
+        if (!Phones.Supported)
+        {
+            OpenMenu(PhoneButton, new[] { new MenuItem { Header = "Precisa do Windows 10, versão 2004, ou mais recente", IsEnabled = false } });
+            return;
+        }
+        var items = new List<object>();
+        foreach (var p in _shell.Phones.List)
+            items.Add(p.State == PhoneState.Off ? Item("Ligar " + p.Name, false, () => _shell.ConnectPhone(p.Id)) : Item("Desligar " + p.Name, false, () => _shell.Phones.Disconnect(p.Id)));
+        if (items.Count > 0)
+        {
+            bool accept = _hub.Read(x => x.PhoneAccept);
+            items.Add(Item("Ligar também a partir do telemóvel", accept, () => { _hub.Edit(x => x.PhoneAccept = !accept); _shell.Phones.Accept(!accept); }));
+            items.Add(new Separator { Style = (Style)FindResource("MenuLine") });
+        }
+        else items.Add(new MenuItem { Header = "Emparelha o telemóvel uma vez, e ele aparece aqui", IsEnabled = false });
+        items.Add(Item("Emparelhar um telemóvel", false, () => Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true })));
+        OpenMenu(PhoneButton, items);
+    }
+
     void AppMenu(object s, RoutedEventArgs e)
     {
         var row = Row<AppRow>(s);
         if (_snap == null) return;
         var items = new List<object>();
+        if (row.Key.StartsWith(Hub.PhonePrefix))
+        {
+            items.Add(Item("Baixar as outras quando este toca", row.Priority, () => _hub.SetAppPriority(row.Key, !row.Priority)));
+            foreach (var p in _shell.Phones.List.Where(p => p.Name == row.Name && p.State == PhoneState.On))
+                items.Add(Item("Desligar " + p.Name, false, () => _shell.Phones.Disconnect(p.Id)));
+            OpenMenu((FrameworkElement)s, items);
+            return;
+        }
         if (row.Key != "sistema")
         {
             items.Add(Item("Igual ao resto", row.OutputId == null, () => _hub.SetAppOutput(row.Key, null)));
@@ -241,8 +282,22 @@ public partial class MainWindow : Window
         items.Add(Item("Baixar as outras quando esta toca", row.Priority, () => _hub.SetAppPriority(row.Key, !row.Priority)));
         items.Add(new Separator { Style = (Style)FindResource("MenuLine") });
         if (!row.Pinned && row.Key != "sistema") items.Add(Item("Manter sempre na mesa", false, () => _hub.EditApps(x => x.Pin(row.Key, row.Name, row.Path))));
-        items.Add(Item("Tirar da mesa", false, () => _hub.EditApps(x => { x.Apps.RemoveAll(a => a.Key == row.Key); x.HiddenApps[row.Key] = row.Name; })));
+        items.Add(Item("Esconder sempre", false, () => HideApp(row)));
         OpenMenu((FrameworkElement)s, items);
+    }
+
+    void AppHide(object s, RoutedEventArgs e) => HideApp(Row<AppRow>(s));
+    void HideApp(AppRow row)
+    {
+        _hub.EditApps(x => x.HideApp(row.Key, row.Name));
+        _shell.Say($"{row.Name} escondido", false);
+    }
+    void OutputHide(object s, RoutedEventArgs e) => HideOutput(Row<OutputRow>(s).Id);
+    void HideOutput(string id)
+    {
+        if (_hub.Read(x => x.Outputs.FirstOrDefault(o => o.Id == id)) is not { } o) return;
+        _hub.Edit(x => x.HideOutput(o.Name, true));
+        _shell.Say($"{o.Label} escondido", false);
     }
 
     static MenuItem Item(string text, bool check, Action a)
@@ -362,7 +417,7 @@ public partial class MainWindow : Window
         EditDevice(d => d.Alias = t.Length == 0 || t == standard ? null : t);
         if (t.Length == 0) DeviceName.Text = standard;
     }
-    void DeviceHide(object s, RoutedEventArgs e) { EditDevice(d => { d.Hidden = true; d.Enabled = false; }); BackClick(s, e); }
+    void DeviceHide(object s, RoutedEventArgs e) { if (_device is { } d) HideOutput(d.Id); BackClick(s, e); }
     void NeedMixerClick(object s, RoutedEventArgs e) => _hub.SetMixer(true);
 
     void ShowEq()
@@ -604,7 +659,7 @@ public partial class MainWindow : Window
         var (pinned, hidden) = _hub.Read(x => (x.Apps.ToDictionary(a => a.Key), x.HiddenApps.ToList()));
         var all = installed.ToDictionary(a => a.Key, a => (a.Name, (string?)a.Icon));
         foreach (var p in pinned.Values) all.TryAdd(p.Key, (p.Name, p.Icon));
-        foreach (var a in _snap?.Apps ?? Array.Empty<AppInfo>()) all.TryAdd(a.Key, (a.Name, a.Path));
+        foreach (var a in _snap?.Apps ?? Array.Empty<AppInfo>()) if (!a.Key.StartsWith(Hub.PhonePrefix)) all.TryAdd(a.Key, (a.Name, a.Path));
         foreach (var (key, name) in hidden) all.TryAdd(key, (name, null));
 
         _choices = all.Where(a => a.Key != "sistema" || hidden.Any(h => h.Key == a.Key))
@@ -667,17 +722,20 @@ public partial class MainWindow : Window
 
     void ShowHidden()
     {
-        var hidden = _hub.Read(x => x.Outputs.Where(o => o.Hidden).ToList());
+        var hidden = _hub.Read(x => x.Outputs.Where(o => o.Hidden).GroupBy(o => o.Name)
+            .Select(g => (g.First().Label, Show: (Action)(() => _hub.Edit(y => y.HideOutput(g.Key, false)))))
+            .Concat(x.HiddenApps.Select(a => (Label: a.Value, Show: (Action)(() => _hub.EditApps(y => y.HiddenApps.Remove(a.Key)))))).ToList());
         HiddenBlock.Visibility = hidden.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         HiddenList.Children.Clear();
-        foreach (var o in hidden)
+        foreach (var (label, show) in hidden)
         {
             var row = new DockPanel { Width = 480, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
             var b = new Button { Content = "Mostrar" };
+            System.Windows.Automation.AutomationProperties.SetName(b, "Mostrar " + label);
             DockPanel.SetDock(b, Dock.Right);
-            b.Click += (_, _) => { _hub.Edit(_ => o.Hidden = false); ShowHidden(); };
+            b.Click += (_, _) => { show(); ShowHidden(); };
             row.Children.Add(b);
-            row.Children.Add(new TextBlock { Text = o.Label, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
             HiddenList.Children.Add(row);
         }
     }

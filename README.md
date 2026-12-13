@@ -19,6 +19,7 @@ A aplicação não está assinada, por isso o Windows pode mostrar o aviso do Sm
 - **Equalizador por saída.** Potenciómetros de graves, médios e agudos na própria mesa. Em "Ajustar" há até 16 bandas, duas afinações para comparar e importação de ficheiros do AutoEq e do Equalizer APO.
 - **Trocar esquerda e direita**, juntar em mono, acertar o balanço e atrasar uma saída para acertar com outra.
 - **As tuas aplicações sempre à mão.** Escolhes quais ficam na mesa, mesmo fechadas; o que mudares aplica-se quando abrirem.
+- **O som do telemóvel no PC**, por Bluetooth e sem instalar nada no telemóvel. Precisa do Windows 10, versão 2004, ou mais recente.
 - **Saída por aplicação.** Por exemplo, o jogo nos fones e a música nas colunas.
 - **Baixar a música durante chamadas**, sozinho, quando a aplicação que escolheres tem som.
 - **Combinações guardadas**, para voltares às mesmas saídas e volumes com um clique.

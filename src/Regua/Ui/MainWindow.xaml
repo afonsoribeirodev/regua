@@ -25,6 +25,20 @@
       </ToggleButton>
     </DataTemplate>
 
+    <Style x:Key="HideButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+      <Setter Property="Width" Value="22"/>
+      <Setter Property="Height" Value="22"/>
+      <Setter Property="Margin" Value="0,-5,-3,0"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Opacity" Value="0"/>
+      <Setter Property="ToolTip" Value="Esconder. Não volta a aparecer, mesmo que se ligue. Podes mostrar outra vez nas Definições."/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Opacity" Value="1"/></DataTrigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Opacity" Value="1"/></Trigger>
+      </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="OutputStrip">
       <Border Style="{StaticResource Strip}" Width="{DynamicResource OutputWidth}">
         <Grid>
@@ -51,6 +65,7 @@
               <Button Style="{StaticResource Key}" Margin="2,0" Click="OutputOpen" ToolTip="Equalizador e mais ajustes" AutomationProperties.Name="{Binding OpenName}"><ui:SvgIcon Kind="ajustar" Size="17"/></Button>
             </UniformGrid>
           </StackPanel>
+          <Button Style="{StaticResource HideButton}" Click="OutputHide" AutomationProperties.Name="{Binding HideName}"><ui:SvgIcon Kind="fechar" Size="12"/></Button>
         </Grid>
       </Border>
     </DataTemplate>
@@ -67,6 +82,7 @@
           <ui:Fader Grid.Row="2" Value="{Binding Volume, Mode=OneWay}" Level="{Binding Level}" Muted="{Binding Quiet}" Moved="AppMoved" AutomationProperties.Name="{Binding VolumeName}"/>
           <TextBlock Grid.Row="3" Style="{StaticResource StripValue}" Text="{Binding Percent}"/>
           <Button Grid.Row="4" Style="{StaticResource KeyMute}" Click="AppMute" ToolTip="{Binding MuteTip}" AutomationProperties.Name="{Binding MuteName}"><ui:SvgIcon Kind="{Binding MuteIcon}" Size="17"/></Button>
+          <Button Style="{StaticResource HideButton}" Visibility="{Binding CanHide, Converter={StaticResource Show}}" Click="AppHide" AutomationProperties.Name="{Binding HideName}"><ui:SvgIcon Kind="fechar" Size="12"/></Button>
         </Grid>
       </Border>
     </DataTemplate>
@@ -84,6 +100,10 @@
               AutomationProperties.Name="Definições" WindowChrome.IsHitTestVisibleInChrome="True"><ui:SvgIcon Kind="definicoes"/></Button>
       <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Key}" Background="{DynamicResource Signal}" Foreground="{DynamicResource OnSignal}" Padding="12,0" Margin="0,0,10,0" VerticalAlignment="Center"
               Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Click="UpdateClick" ToolTip="A Régua fecha e volta a abrir em poucos segundos. Se não carregares, atualiza-se da próxima vez que abrir."/>
+      <Button x:Name="PhoneButton" DockPanel.Dock="Right" Style="{StaticResource Key}" Padding="10,0" Margin="0,0,10,0" VerticalAlignment="Center" Click="PhoneClick" WindowChrome.IsHitTestVisibleInChrome="True"
+              ToolTip="Ouvir aqui o som do telemóvel, por Bluetooth" AutomationProperties.Name="Telemóvel">
+        <StackPanel Orientation="Horizontal"><ui:SvgIcon Kind="telemovel" Size="16" Margin="0,0,7,0"/><TextBlock x:Name="PhoneText" Text="Telemóvel" VerticalAlignment="Center"/></StackPanel>
+      </Button>
       <Button x:Name="SceneAdd" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{DynamicResource Soft}" Content="Guardar combinação" Click="SceneAddClick" VerticalAlignment="Center" Margin="0,0,6,0"
               WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Guarda as saídas e os volumes de agora num botão, para voltares a eles com um clique"/>
       <StackPanel x:Name="SceneList" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True"/>
@@ -316,7 +336,8 @@
         </StackPanel>
 
         <StackPanel x:Name="HiddenBlock">
-          <TextBlock Style="{StaticResource Head}" Text="Saídas escondidas" Margin="0,30,0,6"/>
+          <TextBlock Style="{StaticResource Head}" Text="Escondidos" Margin="0,30,0,4"/>
+          <TextBlock Style="{StaticResource Note}" Margin="0,0,0,10" Text="Não aparecem na mesa, mesmo que se voltem a ligar ou a tocar."/>
           <StackPanel x:Name="HiddenList"/>
         </StackPanel>
 

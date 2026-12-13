@@ -31,7 +31,7 @@ public abstract class Row : INotifyPropertyChanged
     public string Name
     {
         get => _name;
-        protected set { if (Set(ref _name, value)) foreach (var n in new[] { nameof(VolumeName), nameof(MuteName), nameof(OpenName) }) Raise(n); }
+        protected set { if (Set(ref _name, value)) foreach (var n in new[] { nameof(VolumeName), nameof(HideName), nameof(MuteName), nameof(OpenName) }) Raise(n); }
     }
     public string Sub { get => _sub; protected set { if (Set(ref _sub, value)) Raise(nameof(HasSub)); } }
     public bool HasSub => _sub.Length > 0;
@@ -44,6 +44,7 @@ public abstract class Row : INotifyPropertyChanged
     public string MuteIcon => _mute ? "sem-som" : "som";
     public string MuteTip => _mute ? "Voltar a ouvir" : "Silenciar";
     public string MuteName => $"{MuteTip} {Name}";
+    public string HideName => $"Esconder {Name}";
     public string VolumeName => $"Volume de {Name}";
     public string OpenName => $"Ajustar {Name}";
 
@@ -105,6 +106,7 @@ public sealed class AppRow : Row
     public string? OutputId { get; private set; }
     public bool Priority { get; private set; }
     public bool Pinned { get; private set; }
+    public bool CanHide => !Key.StartsWith(Audio.Hub.PhonePrefix);
     bool _open = true;
     public bool Open { get => _open; private set { if (Set(ref _open, value)) Raise(nameof(Tip)); } }
     public string Tip => _open ? Name : $"{Name} não está a usar som. O que mudares aqui fica guardado para quando abrir.";
@@ -128,5 +130,5 @@ public sealed class AppRow : Row
         Route = to != null ? "Só em " + to : "Igual ao resto";
     }
 
-    internal static ImageSource LoadIcon(string? path) => (path == null ? null : AppIcon.Load(path)) ?? SvgIcon.Image("windows", "Soft");
+    internal static ImageSource LoadIcon(string? path) => path?.StartsWith("svg:") == true ? SvgIcon.Image(path[4..], "Ink") : (path == null ? null : AppIcon.Load(path)) ?? SvgIcon.Image("windows", "Soft");
 }

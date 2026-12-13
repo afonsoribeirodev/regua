@@ -23,10 +23,13 @@ sealed class Shell : IDisposable
     public Hotkeys Keys { get; } = new();
     public bool Quitting { get; private set; }
     public Updater Updates { get; } = new();
+    public Phones Phones { get; }
 
     public Shell(Hub hub)
     {
         _hub = hub;
+        Phones = new Phones(_hub.Read(x => x.PhoneAccept));
+        Phones.Changed += () => _hub.SetPhones(Phones.List.Where(p => p.State == PhoneState.On).Select(p => p.Name));
         using (var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/regua.ico")).Stream)
             _icon = new Icon(s, Forms.SystemInformation.SmallIconSize);
         _iconMuted = WithDot(_icon);
@@ -76,7 +79,12 @@ sealed class Shell : IDisposable
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updater.Page) { UseShellExecute = true });
     }
 
-    void Say(string text, bool alert) => Application.Current.Dispatcher.BeginInvoke(() => _osd.Say(text, alert));
+    public async void ConnectPhone(string id)
+    {
+        if (await Phones.Connect(id) is { } problem) Say(problem, true);
+    }
+
+    public void Say(string text, bool alert) => Application.Current.Dispatcher.BeginInvoke(() => _osd.Say(text, alert));
 
     static Icon WithDot(Icon icon)
     {
@@ -148,6 +156,7 @@ sealed class Shell : IDisposable
         _tray.Visible = false;
         _tray.Dispose();
         Keys.Dispose();
+        Phones.Dispose();
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

@@ -60,6 +60,25 @@ public class UiTests
     [InlineData(@"C:\Program Files (x86)\Steam\bin\cef\cef.win7x64\steamwebhelper.exe", "steam.exe")]
     public void A_aplicacao_reconhece_se_em_qualquer_versao(string path, string key) => Assert.Equal(key, Regua.Model.AppKey.Of(path));
 
+    [Theory]
+    [InlineData("Microfone (O meu telemóvel A2DP SNK)", "O meu telemóvel")]
+    [InlineData("Microphone (Galaxy (S24) A2DP SNK)", "Galaxy (S24)")]
+    [InlineData("Spotify", null)]
+    [InlineData("", null)]
+    public void Reconhece_o_som_do_telemovel(string session, string? name) => Assert.Equal(name, Regua.Audio.Hub.PhoneName(session));
+
+    [Fact]
+    public void Uma_saida_escondida_continua_escondida_com_outra_identidade()
+    {
+        var s = new Regua.Model.Settings();
+        s.Output("a", "Monitor (NVIDIA)");
+        s.HideOutput("Monitor (NVIDIA)", true);
+        Assert.True(s.Output("b", "Monitor (NVIDIA)").Hidden);
+        Assert.False(s.Output("c", "Colunas").Hidden);
+        s.HideOutput("Monitor (NVIDIA)", false);
+        Assert.DoesNotContain(s.Outputs, o => o.Hidden);
+    }
+
     [Fact]
     public void Definicoes_antigas_passam_para_o_nome_novo()
     {

@@ -21,6 +21,9 @@ public sealed class PinnedApp
 
 public static class AppKey
 {
+    /// <summary>LEDKeeper2, das luzes da MSI: abre som mas nunca toca nada.</summary>
+    public const string Lights = "ledkeeper2.exe";
+
     // Programas que tocam através de outro processo.
     static readonly Dictionary<string, string> Helpers = new()
     {
